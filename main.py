@@ -112,7 +112,7 @@ for _name in [GEMINI_MODEL, *env_str("GEMINI_MODELS", "gemini-3.5-flash,gemini-3
         GEMINI_MODELS.append(_name)
 
 STATE_FILE = Path(env_str("STATE_FILE") or (ROOT / "sent_tweets.json"))
-DEFAULT_CHANNEL_FOOTER = "📌 کانال روزمرگی | https://eitaa.com/ReTweetHub"
+DEFAULT_CHANNEL_FOOTER = "📌 @ReTweetHub"
 CHANNEL_FOOTER = (
     env_str("CHANNEL_FOOTER", DEFAULT_CHANNEL_FOOTER).replace("\\n", "\n").strip()
 )
