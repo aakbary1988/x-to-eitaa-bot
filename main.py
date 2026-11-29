@@ -1006,8 +1006,11 @@ def test_eitaa() -> int:
     if chat_type == "channel":
         print("\n✅ این شناسه یک «کانال» است و آماده است.")
         return 0
-    print(f"\n⚠️ نوع چت «{chat_type}» است، نه «channel»؛ این شناسه کانال نیست.")
-    return 2
+    print(
+        f"\nℹ️ ارسال موفق بود ولی ایتا نوع چت را «{chat_type}» گزارش کرده.\n"
+        "   برای کانال‌های ایتا این مقدار همیشه private است؛ ملاک، رسیدن پیام به کانال است."
+    )
+    return 0
 
 
 def main() -> int:
