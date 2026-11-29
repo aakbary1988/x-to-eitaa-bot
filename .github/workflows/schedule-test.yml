@@ -1,0 +1,10 @@
+name: Schedule Test
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "schedule works at $(date -u)"
