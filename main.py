@@ -120,6 +120,8 @@ LOOKBACK_DAYS = env_int("LOOKBACK_DAYS", 2)
 MAX_THREAD_TWEETS = max(1, env_int("MAX_THREAD_TWEETS", 12))
 MAX_PHOTOS_PER_POST = max(0, env_int("MAX_PHOTOS_PER_POST", 4))
 MAX_THREAD_CHARS = env_int("MAX_THREAD_CHARS", 6000)
+MIN_TEXT_CHARS_NO_PHOTO = env_int("MIN_TEXT_CHARS_NO_PHOTO", 80)
+MIN_TEXT_CHARS_WITH_PHOTO = env_int("MIN_TEXT_CHARS_WITH_PHOTO", 15)
 MAX_PHOTO_BYTES = 4 * 1024 * 1024
 SKIP_QUOTES = env_bool("SKIP_QUOTES", True)
 INCLUDE_REPLIES = env_bool("INCLUDE_REPLIES", False)
@@ -800,6 +802,13 @@ class Runner:
                 return False
             photos = downloaded
 
+        # پست‌های «خالی» (فقط یک تیتر کوتاه بدون عکس) ارزش انتشار ندارند
+        min_chars = MIN_TEXT_CHARS_WITH_PHOTO if photos else MIN_TEXT_CHARS_NO_PHOTO
+        if len(body) < min_chars:
+            log(f"⏭️ متن خیلی کوتاه ({len(body)} کاراکتر، حداقل {min_chars}) رد شد: {root_id}")
+            self.mark_seen(thread)
+            return False
+
         is_thread = len(thread) > 1
         if not GEMINI_API_KEY:
             if not ALLOW_WITHOUT_AI:
@@ -834,6 +843,7 @@ class Runner:
                 f"{len(photos)} عکس | {review['reason']}\n{'-' * 30}\n{final_text}\n{source_line}"
             )
             self.mark_seen(thread)
+            self.published += 1
             return True
 
         if await publish(final_text, photos):
@@ -969,15 +979,50 @@ def selftest() -> int:
 # --------------------------------------------------------------------------- #
 # Entry point
 # --------------------------------------------------------------------------- #
+def test_eitaa() -> int:
+    """یک پیام واقعی به chat_id می‌فرستد و نوع چت را نشان می‌دهد (برای پیدا کردن کانال)."""
+    if not EITAA_TOKEN or not EITAA_CHAT_ID:
+        print("⛔ EITAA_TOKEN و EITAA_CHAT_ID باید تنظیم شوند.")
+        return 1
+
+    response = requests.post(
+        f"{EITAA_API}/{EITAA_TOKEN}/sendMessage",
+        data={"chat_id": EITAA_CHAT_ID, "text": "✅ تست اتصال ربات (این پیام را حذف کنید)"},
+        timeout=60,
+    )
+    print("HTTP", response.status_code)
+    try:
+        body = response.json()
+    except ValueError:
+        print(response.text[:400])
+        return 1
+
+    print(json.dumps(body, ensure_ascii=False, indent=2)[:800])
+    chat = (body.get("result") or {}).get("chat") or {}
+    chat_type = chat.get("type")
+    if body.get("ok") is not True:
+        print("\n❌ ارسال ناموفق:", body.get("description") or body.get("error"))
+        return 1
+    if chat_type == "channel":
+        print("\n✅ این شناسه یک «کانال» است و آماده است.")
+        return 0
+    print(f"\n⚠️ نوع چت «{chat_type}» است، نه «channel»؛ این شناسه کانال نیست.")
+    return 2
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="X -> Eitaa channel bot")
     parser.add_argument("--dry-run", action="store_true", help="هیچ پیامی به ایتا ارسال نکن")
     parser.add_argument("--selftest", action="store_true", help="اجرای تست‌های آفلاین")
+    parser.add_argument("--test-eitaa", action="store_true", help="ارسال یک پیام تست و نمایش نوع چت")
     parser.add_argument("--loop", type=int, default=0, help="اجرای مداوم هر N ثانیه (برای سیستم شخصی)")
     args = parser.parse_args()
 
     if args.selftest:
         return selftest()
+
+    if args.test_eitaa:
+        return test_eitaa()
 
     if not args.loop:
         return asyncio.run(run_once(args.dry_run))
