@@ -552,6 +552,9 @@ def _eitaa_post(method: str, data: dict[str, Any], files: dict | None = None) ->
             continue
 
         if result.get("ok") is True:
+            info = result.get("result")
+            if isinstance(info, dict) and info.get("message_id"):
+                log(f"📨 شناسه پیام ایتا: {info['message_id']}")
             return True, ""
 
         last_error = str(result.get("description") or result.get("error") or result)[:200]
@@ -639,6 +642,7 @@ def save_seen_ids(ids: list[str]) -> None:
         STATE_FILE.write_text(
             json.dumps(trimmed, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
     except OSError as exc:
         log(f"⚠️ ذخیره فایل وضعیت ناموفق: {exc}")
@@ -904,6 +908,7 @@ class Runner:
             log(f"✅ منتشر شد ({source} | {likes} لایک | {len(photos)} عکس | {review['reason']}): {root_id}")
             self.mark_seen(thread)
             self.published += 1
+            self.save_state()  # حتی اگر اجرا نیمه‌کاره بماند، وضعیت از دست نرود
             await asyncio.sleep(3)
             return True
 

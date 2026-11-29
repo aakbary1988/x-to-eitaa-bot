@@ -36,6 +36,10 @@ jobs:
       - name: Offline self test
         run: python main.py --selftest
 
+      - name: Sync latest state
+        # وضعیت ذخیره‌شدهٔ اجراهای قبلی را قبل از شروع بخوان تا پست تکراری منتشر نشود
+        run: git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+
       - name: Run bot
         env:
           EITAA_TOKEN: ${{ secrets.EITAA_TOKEN }}
@@ -59,8 +63,19 @@ jobs:
             exit 0
           fi
           git commit -m "Update sent tweets state"
-          for i in 1 2 3; do
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push && exit 0
+          for i in 1 2 3 4 5; do
+            # اجتماع شناسه‌های محلی و ریموت تا وضعیت هیچ اجرایی پاک نشود
+            python merge_state.py "origin/${GITHUB_REF_NAME}"
+            git add sent_tweets.json
+            git commit -m "Update sent tweets state" || true
+            if git pull --rebase --autostash origin "${GITHUB_REF_NAME}"; then
+              git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+              echo "push rejected, retry $i"
+            else
+              git rebase --abort || true
+              echo "pull/rebase failed, retry $i"
+            fi
             sleep 5
           done
+          echo "state could not be pushed"
           exit 1
