@@ -187,10 +187,14 @@ BLOCKED_KEYWORDS: list[str] = [
     "اپوزیسیون", "اینترنشنال", "بی‌بی‌سی", "منوتو", "اسرائیل", "نتانیاهو",
     "ترامپ", "بایدن", "حماس", "حزب‌الله", "کودتا", "فتنه", "اغتشاش",
     "فیلترینگ", "سیاست", "سیاسی", "جنگ", "دولت", "مجلس", "وزیر",
-    # جنسی / غیراخلاقی
+    "قالیباف", "پزشکیان", "محسن رضایی", "وحیدی", "عبداللهی", "شعام",
+    "شورای رهبری", "مجلس خبرگان", "سپاه پاسداران", "نیروی انتظامی",
+    "زنان زندگی آزادی", "مهسا امینی", "حجاب اجباری", "گشت ارشاد",
+    # جنسی / غیراخلاقی و فحش
     "سکس", "سکسی", "پورن", "برهنه", "لختی", "شهوانی", "ارگاسم", "همجنسگرا",
     "حشری", "شرط‌بندی", "شرط بندی", "کازینو", "مشروب", "ودکا", "مواد مخدر",
-    "دوست دختر", "دوست پسر", "رل زدن",
+    "دوست دختر", "دوست پسر", "رل زدن", "جاکش", "کیر", "کص", "کون",
+    "تخمم", "خایه", "شهوت", "خودارضایی",
     # انگلیسی
     "regime", "iranprotests", "pahlavi", "irgc", "khamenei", "sanctions",
     "politics", "political", "election", "president", "parliament", "protest",
@@ -781,12 +785,14 @@ class Runner:
                 return False
             photos = downloaded
 
-        if not GEMINI_API_KEY and not ALLOW_WITHOUT_AI:
-            log("⛔ GEMINI_API_KEY تنظیم نشده؛ برای امنیت کانال هیچ پستی منتشر نمی‌شود.")
-            return False
-
         is_thread = len(thread) > 1
-        review = review_with_gemini(body, photos, is_thread)
+        if not GEMINI_API_KEY:
+            if not ALLOW_WITHOUT_AI:
+                log("⛔ GEMINI_API_KEY تنظیم نشده؛ برای امنیت کانال هیچ پستی منتشر نمی‌شود.")
+                return False
+            review = {"status": "approved", "text": body, "reason": "بدون هوش مصنوعی (فقط فیلتر کلمات)"}
+        else:
+            review = review_with_gemini(body, photos, is_thread)
         if review["status"] == "error":
             log(f"⚠️ بررسی هوشمند ناموفق ({review['reason']}); این پست دوباره بررسی می‌شود: {root_id}")
             return False  # state NOT marked -> retried next run
@@ -796,6 +802,8 @@ class Runner:
             return False
 
         final_body = review["text"]
+        if not final_body and ALLOW_WITHOUT_AI:
+            final_body = body
         if is_thread:
             final_text = f"🧵 رشته‌توییت:\n\n{final_body}"
         else:
