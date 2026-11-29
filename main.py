@@ -49,6 +49,14 @@ except Exception:  # pragma: no cover - keeps --selftest usable without deps
 
 ROOT = Path(__file__).resolve().parent
 
+# چاپ فارسی در کنسول ویندوز نباید خطا بدهد
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 # --------------------------------------------------------------------------- #
 # Config helpers
@@ -178,7 +186,7 @@ BLOCKED_KEYWORDS: list[str] = [
     "رئیس‌جمهور", "اصلاح‌طلب", "اصولگرا", "آخوند", "جمهوری اسلامی",
     "اپوزیسیون", "اینترنشنال", "بی‌بی‌سی", "منوتو", "اسرائیل", "نتانیاهو",
     "ترامپ", "بایدن", "حماس", "حزب‌الله", "کودتا", "فتنه", "اغتشاش",
-    "فیلترینگ", "سیاست", "سیاسی",
+    "فیلترینگ", "سیاست", "سیاسی", "جنگ", "دولت", "مجلس", "وزیر",
     # جنسی / غیراخلاقی
     "سکس", "سکسی", "پورن", "برهنه", "لختی", "شهوانی", "ارگاسم", "همجنسگرا",
     "حشری", "شرط‌بندی", "شرط بندی", "کازینو", "مشروب", "ودکا", "مواد مخدر",
@@ -192,7 +200,7 @@ BLOCKED_KEYWORDS: list[str] = [
 ]
 
 # واژه‌های کوتاه/پرتکرار که فقط به صورت واژه مستقل باید رد شوند
-BOUNDARY_KEYWORDS = {"جنگ", "دولت", "مجلس", "وزیر", "بت", "گی", "اکس", "sex"}
+BOUNDARY_KEYWORDS = {"جنگ", "دولت", "مجلس", "وزیر", "sex"}
 
 _FA_WORD = r"A-Za-z0-9_\u0600-\u06FF\u200c"
 
@@ -262,12 +270,21 @@ def split_text(text: str, max_len: int = EITAA_TEXT_LIMIT) -> list[str]:
     return [chunk for chunk in chunks if chunk.strip()]
 
 
+def safe_get(obj: Any, name: str, default: Any = None) -> Any:
+    """twikit properties raise KeyError when a field is missing; never crash on those."""
+    try:
+        value = getattr(obj, name)
+    except Exception:
+        return default
+    return default if value is None else value
+
+
 def extract_photo_urls(tweet: Any) -> list[str]:
     urls: list[str] = []
-    for media in getattr(tweet, "media", None) or []:
-        if getattr(media, "type", "") != "photo":
+    for media in safe_get(tweet, "media", []) or []:
+        if safe_get(media, "type", "") != "photo":
             continue
-        url = getattr(media, "media_url", None)
+        url = safe_get(media, "media_url")
         if url and url not in urls:
             urls.append(url)
     return urls
@@ -598,9 +615,9 @@ def load_cookies() -> dict[str, str]:
 
 
 def tweet_author_id(tweet: Any) -> str | None:
-    user = getattr(tweet, "user", None)
+    user = safe_get(tweet, "user")
     if user is not None:
-        author = getattr(user, "id", None)
+        author = safe_get(user, "id")
         if author:
             return str(author)
     try:
@@ -609,19 +626,16 @@ def tweet_author_id(tweet: Any) -> str | None:
         return None
 
 
-def tweet_created_at(tweet: Any) -> datetime | None:
-    try:
-        return tweet.created_at_datetime
-    except Exception:
-        return None
+def tweet_id(tweet: Any) -> str:
+    return str(safe_get(tweet, "id", "") or "")
 
 
 async def collect_thread(client: "Client", root: Any) -> list[Any]:
     """Follow the author's consecutive self-replies starting at ``root``."""
     thread = [root]
-    seen = {str(root.id)}
+    seen = {tweet_id(root)}
     author_id = tweet_author_id(root)
-    root_author = getattr(root, "user", None)
+    root_author = safe_get(root, "user")
 
     if not author_id:
         return thread
@@ -629,28 +643,28 @@ async def collect_thread(client: "Client", root: Any) -> list[Any]:
     current = root
     while len(thread) < MAX_THREAD_TWEETS:
         try:
-            detail = await client.get_tweet_by_id(str(current.id))
+            detail = await client.get_tweet_by_id(tweet_id(current))
         except Exception as exc:
-            log(f"⚠️ دریافت ادامه رشته‌توییت {current.id} ناموفق: {exc}")
+            log(f"⚠️ دریافت ادامه رشته‌توییت {tweet_id(current)} ناموفق: {exc}")
             break
 
-        replies = list(getattr(detail, "replies", None) or [])
+        replies = list(safe_get(detail, "replies", []) or [])
         next_tweet = None
         for reply in replies:
-            if str(getattr(reply, "id", "")) in seen:
+            reply_id = tweet_id(reply)
+            if not reply_id or reply_id in seen:
                 continue
-            if str(getattr(reply, "in_reply_to", "") or "") != str(current.id):
+            if str(safe_get(reply, "in_reply_to", "") or "") != tweet_id(current):
                 continue
             reply_author_id = tweet_author_id(reply)
             if reply_author_id and author_id and reply_author_id != author_id:
                 continue
-            reply_author = getattr(reply, "user", None)
+            reply_author = safe_get(reply, "user")
             if (
                 not reply_author_id
                 and root_author is not None
                 and reply_author is not None
-                and getattr(reply_author, "screen_name", None)
-                != getattr(root_author, "screen_name", None)
+                and safe_get(reply_author, "screen_name") != safe_get(root_author, "screen_name")
             ):
                 continue
             next_tweet = reply
@@ -660,7 +674,7 @@ async def collect_thread(client: "Client", root: Any) -> list[Any]:
             break
 
         thread.append(next_tweet)
-        seen.add(str(next_tweet.id))
+        seen.add(tweet_id(next_tweet))
         current = next_tweet
         await asyncio.sleep(1.5)
 
@@ -671,7 +685,7 @@ def build_post_body(thread: list[Any]) -> tuple[str, list[str]]:
     text_parts: list[str] = []
     photo_urls: list[str] = []
     for item in thread:
-        cleaned = clean_tweet_text(getattr(item, "text", ""))
+        cleaned = clean_tweet_text(safe_get(item, "text", ""))
         if cleaned:
             text_parts.append(cleaned)
         for url in extract_photo_urls(item):
@@ -694,36 +708,39 @@ class Runner:
 
     def mark_seen(self, tweets: list[Any]) -> None:
         for tweet in tweets:
-            tweet_id = str(getattr(tweet, "id", "") or "")
-            if tweet_id and tweet_id not in self.seen:
-                self.seen_ids.append(tweet_id)
-                self.seen.add(tweet_id)
+            tid = tweet_id(tweet)
+            if tid and tid not in self.seen:
+                self.seen_ids.append(tid)
+                self.seen.add(tid)
                 self.state_changed = True
 
     async def handle_tweet(self, tweet: Any, min_likes: int, source: str) -> bool:
-        root_id = str(getattr(tweet, "id", ""))
+        root_id = tweet_id(tweet)
         if not root_id or root_id in self.seen:
             return False
 
-        likes = int(getattr(tweet, "favorite_count", 0) or 0)
+        try:
+            likes = int(safe_get(tweet, "favorite_count", 0) or 0)
+        except (TypeError, ValueError):
+            likes = 0
         if likes < min_likes:
             return False
-        if getattr(tweet, "retweeted_tweet", None):
+        if safe_get(tweet, "retweeted_tweet"):
             self.mark_seen([tweet])
             return False
-        if not INCLUDE_REPLIES and getattr(tweet, "in_reply_to", None):
+        if not INCLUDE_REPLIES and safe_get(tweet, "in_reply_to"):
             self.mark_seen([tweet])
             return False
-        if SKIP_QUOTES and getattr(tweet, "quote", None):
+        if SKIP_QUOTES and safe_get(tweet, "quote"):
             log(f"⏭️ کوت‌توییت رد شد: {root_id}")
             self.mark_seen([tweet])
             return False
-        if getattr(tweet, "possibly_sensitive", False):
+        if safe_get(tweet, "possibly_sensitive", False):
             log(f"🚫 علامت محتوای حساس X: {root_id}")
             self.mark_seen([tweet])
             return False
 
-        root_text = clean_tweet_text(getattr(tweet, "text", ""))
+        root_text = clean_tweet_text(safe_get(tweet, "text", ""))
         if not root_text:
             self.mark_seen([tweet])
             return False
@@ -735,7 +752,7 @@ class Runner:
             return False
 
         thread = await collect_thread(self.client, tweet)
-        if any(getattr(item, "possibly_sensitive", False) for item in thread):
+        if any(safe_get(item, "possibly_sensitive", False) for item in thread):
             log(f"🚫 بخش حساس در رشته‌توییت: {root_id}")
             self.mark_seen(thread)
             return False
@@ -831,7 +848,7 @@ async def run_search(runner: Runner) -> None:
 
         tweets = sorted(
             list(results),
-            key=lambda tweet: int(getattr(tweet, "favorite_count", 0) or 0),
+            key=lambda tweet: safe_get(tweet, "favorite_count", 0) or 0,
             reverse=True,
         )
         for tweet in tweets:
@@ -872,7 +889,7 @@ async def run_once(dry_run: bool) -> int:
 
     try:
         me = await client.user()
-        log(f"🔑 ورود با اکانت X: @{getattr(me, 'screen_name', '?')}")
+        log(f"🔑 ورود با اکانت X: @{safe_get(me, 'screen_name', '?')}")
     except Unauthorized as exc:
         raise SystemExit(
             "⛔ کوکی X معتبر نیست (401). دوباره از مرورگر Export بگیرید."
