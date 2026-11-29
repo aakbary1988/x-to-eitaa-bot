@@ -112,7 +112,14 @@ for _name in [GEMINI_MODEL, *env_str("GEMINI_MODELS", "gemini-3.5-flash,gemini-3
         GEMINI_MODELS.append(_name)
 
 STATE_FILE = Path(env_str("STATE_FILE") or (ROOT / "sent_tweets.json"))
-CHANNEL_FOOTER = env_str("CHANNEL_FOOTER").replace("\\n", "\n")
+DEFAULT_CHANNEL_FOOTER = "📌 کانال روزمرگی | https://eitaa.com/ReTweetHub"
+CHANNEL_FOOTER = (
+    env_str("CHANNEL_FOOTER", DEFAULT_CHANNEL_FOOTER).replace("\\n", "\n").strip()
+)
+if CHANNEL_FOOTER == "-":
+    CHANNEL_FOOTER = ""
+elif CHANNEL_FOOTER:
+    CHANNEL_FOOTER = f"\n\n{CHANNEL_FOOTER}"
 
 SEARCH_FETCH_COUNT = min(env_int("SEARCH_FETCH_COUNT", 20), 20)  # twikit max = 20
 MAX_POSTS_PER_RUN = env_int("MAX_POSTS_PER_RUN", 3)
@@ -332,8 +339,8 @@ def _sniff_image_mime(data: bytes) -> str | None:
     return None
 
 
-def download_photos(urls: list[str]) -> list[tuple[bytes, str]] | None:
-    """Download at most MAX_PHOTOS_PER_POST photos. None means 'skip tweet'."""
+def download_photos(urls: list[str]) -> list[tuple[bytes, str]]:
+    """Download at most MAX_PHOTOS_PER_POST photos; unreadable ones are skipped."""
     photos: list[tuple[bytes, str]] = []
     for url in urls[:MAX_PHOTOS_PER_POST]:
         try:
@@ -341,15 +348,15 @@ def download_photos(urls: list[str]) -> list[tuple[bytes, str]] | None:
             response.raise_for_status()
         except requests.RequestException as exc:
             log(f"⚠️ دانلود عکس ناموفق بود: {exc}")
-            return None
+            continue
         data = response.content
         if len(data) > MAX_PHOTO_BYTES:
-            log("⚠️ حجم عکس بیش از ۴ مگابایت است؛ پست رد شد.")
-            return None
+            log(f"⚠️ حجم عکس بیش از {MAX_PHOTO_BYTES // (1024 * 1024)} مگابایت است؛ این عکس رد شد.")
+            continue
         mime = _sniff_image_mime(data)
         if not mime:
-            log("⚠️ فرمت عکس پشتیبانی نمی‌شود؛ پست رد شد.")
-            return None
+            log("⚠️ فرمت این عکس پشتیبانی نمی‌شود؛ این عکس رد شد.")
+            continue
         photos.append((data, mime))
     return photos
 
@@ -701,12 +708,23 @@ async def collect_thread(client: "Client", root: Any) -> list[Any]:
         return thread
 
     current = root
+    first = True
     while len(thread) < MAX_THREAD_TWEETS:
         try:
             detail = await client.get_tweet_by_id(tweet_id(current))
         except Exception as exc:
             log(f"⚠️ دریافت ادامه رشته‌توییت {tweet_id(current)} ناموفق: {exc}")
             break
+
+        # جزئیات توییت کامل‌تر از نتیجه جستجوست (متن بلند و عکس‌ها)
+        if first:
+            first = False
+            root_media = safe_get(root, "media", []) or []
+            detail_media = safe_get(detail, "media", []) or []
+            root_text = safe_get(root, "text", "") or ""
+            detail_text = safe_get(detail, "text", "") or ""
+            if len(detail_media) > len(root_media) or len(detail_text) > len(root_text):
+                thread[0] = detail
 
         replies = list(safe_get(detail, "replies", []) or [])
         next_tweet = None
@@ -834,12 +852,9 @@ class Runner:
 
         photos: list[tuple[bytes, str]] = []
         if photo_urls:
-            downloaded = download_photos(photo_urls)
-            if downloaded is None:
-                log(f"⚠️ عکس‌ها قابل بررسی نبودند؛ پست رد شد: {root_id}")
-                self.mark_seen(thread)
-                return False
-            photos = downloaded
+            photos = download_photos(photo_urls)
+            if not photos:
+                log(f"⚠️ هیچ‌کدام از {len(photo_urls)} عکس دانلود نشد؛ پست فقط با متن ارسال می‌شود: {root_id}")
 
         # پست‌های «خالی» (فقط یک تیتر کوتاه بدون عکس) ارزش انتشار ندارند
         min_chars = MIN_TEXT_CHARS_WITH_PHOTO if photos else MIN_TEXT_CHARS_NO_PHOTO
@@ -886,7 +901,7 @@ class Runner:
             return True
 
         if await publish(final_text, photos):
-            log(f"✅ منتشر شد ({source} | {likes} لایک | {review['reason']}): {root_id}")
+            log(f"✅ منتشر شد ({source} | {likes} لایک | {len(photos)} عکس | {review['reason']}): {root_id}")
             self.mark_seen(thread)
             self.published += 1
             await asyncio.sleep(3)
