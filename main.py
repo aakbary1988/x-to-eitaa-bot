@@ -103,7 +103,13 @@ EITAA_CHAT_ID = env_str("EITAA_CHAT_ID").lstrip("@")
 EITAA_API = "https://eitaayar.ir/api"
 
 GEMINI_API_KEY = env_str("GEMINI_API_KEY")
-GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-3.6-flash")
+# اگر مدل اول شلوغ/در دسترس نبود، مدل‌های بعدی امتحان می‌شوند
+GEMINI_MODELS: list[str] = []
+for _name in [GEMINI_MODEL, *env_str("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.1-flash-lite").split(",")]:
+    _name = _name.strip()
+    if _name and _name not in GEMINI_MODELS:
+        GEMINI_MODELS.append(_name)
 
 STATE_FILE = Path(env_str("STATE_FILE") or (ROOT / "sent_tweets.json"))
 CHANNEL_FOOTER = env_str("CHANNEL_FOOTER").replace("\\n", "\n")
@@ -358,13 +364,6 @@ TEXT>>>
 """
 
 
-def _gemini_url() -> str:
-    return (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent"
-    )
-
-
 def review_with_gemini(
     text: str,
     photos: list[tuple[bytes, str]],
@@ -409,59 +408,75 @@ def review_with_gemini(
     }
     params = {"key": GEMINI_API_KEY}
 
-    for attempt in range(1, 3):
-        try:
-            response = requests.post(_gemini_url(), params=params, json=payload, timeout=60)
-        except requests.RequestException as exc:
-            return {"status": "error", "text": "", "reason": f"خطای شبکه Gemini: {exc}"}
+    last_reason = "Gemini پاسخ نداد"
+    for model in GEMINI_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in (1, 2):
+            try:
+                response = requests.post(url, params=params, json=payload, timeout=90)
+            except requests.RequestException as exc:
+                last_reason = f"خطای شبکه Gemini ({model}): {exc}"
+                break  # مدل بعدی
 
-        if response.status_code in {429, 500, 502, 503, 504} and attempt == 1:
-            log(f"⏳ Gemini موقتاً پاسخ نداد ({response.status_code})؛ ۲۰ ثانیه صبر می‌کنم.")
-            time.sleep(20)
-            continue
-        if response.status_code != 200:
-            return {
-                "status": "error",
-                "text": "",
-                "reason": f"خطای API گوگل ({response.status_code}): {response.text[:160]}",
-            }
+            if response.status_code in {429, 404, 500, 502, 503, 504}:
+                last_reason = f"{model}: HTTP {response.status_code}"
+                if response.status_code in {429, 500, 502, 503, 504} and attempt == 1:
+                    log(f"⏳ {model} موقتاً پاسخ نداد ({response.status_code})؛ تلاش دوباره.")
+                    time.sleep(8)
+                    continue
+                break  # مدل بعدی
 
-        try:
-            body = response.json()
-        except ValueError:
-            return {"status": "error", "text": "", "reason": "پاسخ Gemini JSON نبود"}
+            if response.status_code != 200:
+                return {
+                    "status": "error",
+                    "text": "",
+                    "reason": f"خطای API گوگل ({response.status_code}): {response.text[:160]}",
+                }
 
-        candidates = body.get("candidates") or []
-        if not candidates:
-            feedback = body.get("promptFeedback", {}).get("blockReason", "unknown")
-            return {"status": "rejected", "text": "", "reason": f"مسدود توسط فیلتر ایمنی Gemini ({feedback})"}
+            try:
+                body = response.json()
+            except ValueError:
+                last_reason = f"{model}: پاسخ JSON نبود"
+                break
 
-        raw = ""
-        for part in candidates[0].get("content", {}).get("parts", []):
-            raw += part.get("text", "")
-        raw = raw.strip()
-        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE)
+            candidates = body.get("candidates") or []
+            if not candidates:
+                feedback = body.get("promptFeedback", {}).get("blockReason", "unknown")
+                return {
+                    "status": "rejected",
+                    "text": "",
+                    "reason": f"مسدود توسط فیلتر ایمنی Gemini ({feedback})",
+                }
 
-        match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
-        if not match:
-            return {"status": "error", "text": "", "reason": f"پاسخ غیرقابل‌فهم Gemini: {raw[:120]}"}
+            raw = ""
+            for part in candidates[0].get("content", {}).get("parts", []):
+                raw += part.get("text", "")
+            raw = raw.strip()
+            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE)
 
-        try:
-            data = json.loads(match.group(0))
-        except json.JSONDecodeError:
-            return {"status": "error", "text": "", "reason": f"JSON نامعتبر از Gemini: {raw[:120]}"}
+            match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+            if not match:
+                last_reason = f"{model}: پاسخ غیرقابل‌فهم ({raw[:80]})"
+                break
 
-        approved = bool(data.get("approved"))
-        reason = str(data.get("reason", "")).strip()[:200]
-        persian_text = str(data.get("persian_text", "")).strip()
+            try:
+                data = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                last_reason = f"{model}: JSON نامعتبر"
+                break
 
-        if approved and not persian_text:
-            return {"status": "error", "text": "", "reason": "متن فارسی خالی برگشت"}
-        if not approved:
-            return {"status": "rejected", "text": "", "reason": reason or "رد شد"}
-        return {"status": "approved", "text": persian_text, "reason": reason}
+            approved = bool(data.get("approved"))
+            reason = str(data.get("reason", "")).strip()[:200]
+            persian_text = str(data.get("persian_text", "")).strip()
 
-    return {"status": "error", "text": "", "reason": "Gemini پس از تلاش مجدد پاسخ نداد"}
+            if approved and not persian_text:
+                last_reason = f"{model}: متن فارسی خالی"
+                break
+            if not approved:
+                return {"status": "rejected", "text": "", "reason": reason or "رد شد"}
+            return {"status": "approved", "text": persian_text, "reason": reason}
+
+    return {"status": "error", "text": "", "reason": last_reason}
 
 
 # --------------------------------------------------------------------------- #
