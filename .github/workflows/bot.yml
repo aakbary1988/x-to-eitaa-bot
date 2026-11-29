@@ -1,0 +1,66 @@
+name: X to Eitaa Bot
+
+on:
+  schedule:
+    # پشتیبان: دقیقه ۲۳ هر ۳ ساعت (برای فرار از شلوغی رأس ساعت گیت‌هاب)
+    - cron: '23 */3 * * *'
+  # اجرای دستی و اجرای دقیق از طریق cron-job.org
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x-to-eitaa-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Offline self test
+        run: python main.py --selftest
+
+      - name: Run bot
+        env:
+          EITAA_TOKEN: ${{ secrets.EITAA_TOKEN }}
+          EITAA_CHAT_ID: ${{ secrets.EITAA_CHAT_ID }}
+          X_COOKIES: ${{ secrets.X_COOKIES }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          CHANNEL_FOOTER: ${{ vars.CHANNEL_FOOTER }}
+          MAX_POSTS_PER_RUN: ${{ vars.MAX_POSTS_PER_RUN }}
+          TARGET_ACCOUNTS: ${{ vars.TARGET_ACCOUNTS }}
+        run: python main.py
+
+      - name: Save sent tweets state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add sent_tweets.json
+          if git diff --staged --quiet; then
+            echo "state unchanged"
+            exit 0
+          fi
+          git commit -m "Update sent tweets state"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep 5
+          done
+          exit 1

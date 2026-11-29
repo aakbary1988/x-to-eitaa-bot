@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+cookies.json
+sent_tweets.dryrun.json
