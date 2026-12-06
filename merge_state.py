@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 STATE_FILE = Path("sent_tweets.json")
-MAX_IDS = 3000
+MAX_IDS = 8000
 
 
 def parse(text: str) -> list[str]:

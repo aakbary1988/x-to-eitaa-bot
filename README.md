@@ -107,7 +107,10 @@ README.md
 | نام | پیش‌فرض | توضیح |
 |---|---|---|
 | `CHANNEL_FOOTER` | `📌 @ReTweetHub` | امضای پایین هر پست؛ برای غیرفعال‌کردن مقدار `-` بگذارید |
-| `MAX_POSTS_PER_RUN` | `3` | سقف پست در هر اجرا |
+| `MAX_POSTS_PER_RUN` | `1` | سقف پست در هر اجرا (با اجرای ۳ ساعته یعنی حداکثر ۸ پست/روز) |
+| `MAX_REVIEWS_PER_RUN` | `10` | سقف بررسی هوشمند در هر اجرا (کنترل سهمیه رایگان Gemini) |
+| `MAX_RUN_SECONDS` | `600` | سقف زمان اجرای ربات (ثانیه) |
+| `LOOKBACK_DAYS` | `3` | فقط توییت‌های چند روز اخیر |
 | `TARGET_ACCOUNTS` | خالی | اگر پر شود، به‌جای جستجو فقط همین اکانت‌ها رصد می‌شوند (با کاما) |
 | `GEMINI_MODEL` | `gemini-3.6-flash` | مدل ترجمه/فیلتر (اگر شلوغ بود، مدل‌های بعدی خودکار امتحان می‌شوند) |
 
@@ -141,8 +144,8 @@ README.md
    → توکن فقط برای همین مخزن با مجوز **Actions: Read and write**.
 2. در [cron-job.org](https://cron-job.org) ثبت‌نام و **Create cronjob**:
    - URL:
-     `https://api.github.com/repos/USERNAME/REPO/actions/workflows/bot.yml/dispatches`
-   - Schedule: **Every 3 hours**
+     `https://api.github.com/repos/aakbary1988/x-to-eitaa-bot/actions/workflows/bot.yml/dispatches`
+   - Schedule: **Every 3 hours** (کرون `0 */3 * * *`، ساعت UTC)
    - Advanced → Method: `POST`
    - Headers:
      - `Authorization: Bearer <TOKEN>`
@@ -150,7 +153,12 @@ README.md
    - Body: `{"ref":"main"}`
 3. **Test run** → کد `204` یعنی موفق.
 
-> زمان‌بندی داخلی `23 */3 * * *` هم به‌عنوان پشتیبان باقی می‌ماند.
+> زمان‌بندی داخلی `17 */3 * * *` هم به‌عنوان پشتیبان باقی می‌ماند.
+> ورک‌فلو یک **گارد ۳ ساعته** دارد: اگر تریگر خارجی هنوز ساعتی باشد، فقط وقتی
+> دست‌کم ۲ ساعت و ۱۵ دقیقه از آخرین اجرای واقعی گذشته باشد اجرا می‌شود؛ بقیه
+> تریگرها بدون انتشار پست رد می‌شوند. برای اجرای فوری دستی، در **Run workflow**
+> گزینهٔ `force` را `true` کنید.
+
 
 ---
 
@@ -165,21 +173,23 @@ README.md
 
 | متغیر | پیش‌فرض | کار |
 |---|---|---|
-| `MAX_POSTS_PER_RUN` | `3` | چند پست در هر نوبت |
-| `LOOKBACK_DAYS` | `2` | فقط توییت‌های چند روز اخیر |
-| `SEARCH_QUERIES` | سه کوئری روزمرگی | JSON آرایه‌ای از `{query, min_likes}` |
+| `MAX_POSTS_PER_RUN` | `1` | چند پست در هر نوبت |
+| `MAX_REVIEWS_PER_RUN` | `10` | حداکثر بررسی هوشمند در هر اجرا |
+| `MAX_RUN_SECONDS` | `600` | سقف زمان اجرای ربات |
+| `LOOKBACK_DAYS` | `3` | فقط توییت‌های چند روز اخیر |
+| `SEARCH_QUERIES` | ۱۰ کوئری روزمرگی | JSON آرایه‌ای از `{query, min_likes, product}` |
 | `MAX_THREAD_TWEETS` | `12` | حداکثر بخش رشته‌توییت |
 | `MAX_PHOTOS_PER_POST` | `4` | حداکثر عکس هر پست |
 | `INCLUDE_REPLIES` | `false` | ارسال پاسخ‌های تکی |
 | `SKIP_QUOTES` | `true` | رد کوت‌توییت‌ها |
-| `MIN_TEXT_CHARS_NO_PHOTO` | `80` | حداقل طول متن برای پست بدون عکس |
+| `MIN_TEXT_CHARS_NO_PHOTO` | `50` | حداقل طول متن برای پست بدون عکس |
 | `MIN_TEXT_CHARS_WITH_PHOTO` | `15` | حداقل طول متن برای پست عکس‌دار |
 
 مثال سفارشی‌سازی جستجو (فقط خاطره و طنز):
 
 ```json
 [
-  {"query": "lang:fa min_faves:500 filter:safe (خاطره OR داستان OR طنز) -filter:replies -filter:retweets", "min_likes": 500}
+  {"query": "lang:fa min_faves:60 filter:safe filter:images (خاطره OR داستان OR طنز) -filter:replies -filter:retweets", "min_likes": 60, "product": "Top"}
 ]
 ```
 
