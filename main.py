@@ -290,6 +290,16 @@ def load_search_queries() -> list[dict[str, Any]]:
     return DEFAULT_SEARCH_QUERIES
 
 
+def rotate_queries(queries: list[dict[str, Any]], hour: int | None = None) -> list[dict[str, Any]]:
+    """چرخش کوئری‌ها بر اساس ساعت، تا هر اجرا از یک موضوع متفاوت شروع کند."""
+    if not queries:
+        return []
+    if hour is None:
+        hour = int(time.time() // 3600)
+    offset = hour % len(queries)
+    return queries[offset:] + queries[:offset]
+
+
 # --------------------------------------------------------------------------- #
 # Content filter (layer 1 - cheap, no API calls)
 # --------------------------------------------------------------------------- #
@@ -1073,7 +1083,12 @@ class Runner:
 
 async def run_search(runner: Runner) -> None:
     since = (datetime.now(timezone.utc) - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
-    for config in load_search_queries():
+    hour = int(time.time() // 3600)
+    queries = rotate_queries(load_search_queries(), hour)
+    if queries:
+        # چرخش ساعتی شروع کوئری‌ها تا با MAX_POSTS_PER_RUN=1 همیشه فقط موضوع اول بررسی نشود
+        log(f"🎲 شروع جستجو از کوئری {hour % len(queries) + 1} از {len(queries)} (چرخش ساعتی)")
+    for config in queries:
         if runner.should_stop():
             return
         product = config.get("product", "Top")
@@ -1187,6 +1202,8 @@ def selftest() -> int:
     check("هش متن یکسان", text_fingerprint("سلام   دنیا!") == text_fingerprint("سلام دنیا"))
     check("نرمال‌سازی ی/ک عربی", text_fingerprint("كتاب") == text_fingerprint("کتاب"))
     check("هش متن متفاوت", text_fingerprint("سلام دنیا") != text_fingerprint("خداحافظ دنیا"))
+    rotated = rotate_queries([{"query": str(i)} for i in range(3)], hour=4)
+    check("چرخش کوئری‌ها", [item["query"] for item in rotated] == ["1", "2", "0"])
     check("تشخیص فارسی", is_mostly_persian("این یک متن فارسی است"))
     check("تشخیص غیرفارسی", not is_mostly_persian("This is English text"))
     check("تقسیم متن کوتاه", split_text("کوتاه") == ["کوتاه"])
