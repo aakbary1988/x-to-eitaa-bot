@@ -2,13 +2,13 @@ name: X to Eitaa Bot
 
 on:
   schedule:
-    # پشتیبان: هر ۳ ساعت. اگر تریگر خارجی از کار بیفتد، این اجرا ادامه می‌دهد.
-    - cron: '17 */3 * * *'
-  # اجرای دستی/اجباری + اجرای دقیق از طریق cron-job.org
+    # پشتیبان: هر ساعت (دقیقه ۱۷). اگر تریگر خارجی از کار بیفتد، این اجرا ادامه می‌دهد.
+    - cron: '17 * * * *'
+  # اجرای دستی/اجباری + اجرای دقیق ساعتی از طریق cron-job.org
   workflow_dispatch:
     inputs:
       force:
-        description: 'اجرای فوری بدون رعایت فاصله ۳ ساعته (برای تست دستی true کنید)'
+        description: 'اجرای فوری بدون رعایت فاصله یک‌ساعته (برای تست دستی true کنید)'
         type: boolean
         default: false
 
@@ -32,14 +32,14 @@ jobs:
         # قبل از گارد، وضعیت و مهر زمانی آخرین اجرا را تازه کن
         run: git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
 
-      - name: Cadence guard (every ~3h)
+      - name: Cadence guard (every ~1h)
         id: guard
         env:
           FORCE_RUN: ${{ github.event.inputs.force }}
         run: |
           if [ "$FORCE_RUN" = "true" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "⏩ اجرای دستی/اجباری؛ گارد ۳ ساعته نادیده گرفته شد."
+            echo "⏩ اجرای دستی/اجباری؛ گارد یک‌ساعته نادیده گرفته شد."
             exit 0
           fi
           LAST="$(cat last_run.txt 2>/dev/null | tr -d '\r\n' || true)"
@@ -51,9 +51,10 @@ jobs:
           LAST_TS="$(date -u -d "$LAST" +%s 2>/dev/null || echo 0)"
           NOW_TS="$(date -u +%s)"
           GAP=$((NOW_TS - LAST_TS))
-          # ۸۴۰۰ ثانیه = ۲ ساعت و ۲۰ دقیقه؛ اجرای ۳ ساعته (حتی با تأخیر گیت‌هاب)
-          # عبور می‌کند، ولی تریگرهای ساعتی اضافی (cron-job.org) رد می‌شوند.
-          if [ "$GAP" -lt 8400 ]; then
+          # ۳۰۰۰ ثانیه = ۵۰ دقیقه؛ اجرای ساعتی (حتی با تأخیر چند دقیقه‌ای گیت‌هاب)
+          # عبور می‌کند، ولی تریگرهای تکراریِ کمتر از ۵۰ دقیقه رد می‌شوند
+          # (مثلاً کرون پشتیبان داخلی درست بعد از تریگر خارجی).
+          if [ "$GAP" -lt 3000 ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "⏭️ آخرین اجرای واقعی ${GAP} ثانیه پیش بود؛ این تریگر رد شد."
           else
