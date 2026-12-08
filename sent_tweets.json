@@ -956,7 +956,25 @@
     "2130413619930444245",
     "2130413377461924114",
     "h:74df091156137dff",
-    "h:b42b19e6e531dcb2"
+    "h:b42b19e6e531dcb2",
+    "2130429789936988415",
+    "2130420932422341085",
+    "2130420429672030222",
+    "2130428882499375445",
+    "2130424835235004919",
+    "2130423258931703896",
+    "2130422923274170485",
+    "2130429334649274803",
+    "2130430346768609745",
+    "2130428171661042023",
+    "2130428098697130119",
+    "2130422307403567211",
+    "ext:a8dbd1f0abfdedcaeb406bd7",
+    "ext:ccfb8ac32b08fc882082e472",
+    "ext:cefae80e2d10ee528088e140",
+    "2130424261412360350",
+    "h:b8582bf2af5f9052",
+    "h:444d54e099b09194"
   ],
   "posts": [
     {
@@ -1072,6 +1090,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "نقش کریپتو در پیشرفت هوش مصنوعی",
       "tweet": "2130413377461924114",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186202665",
+      "ts": "2026-12-08T22:38:47+00:00",
+      "score": 82,
+      "credibility": 75,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "رقابت پنهان انرژی برای هوش مصنوعی",
+      "tweet": "2130424261412360350",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
