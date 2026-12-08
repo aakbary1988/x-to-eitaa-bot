@@ -887,7 +887,20 @@
     "2130256827665260676",
     "2130256211924967832",
     "h:d663c1699fffe05a",
-    "h:12b8148669caace6"
+    "h:12b8148669caace6",
+    "2130290049153728976",
+    "2130288659970535583",
+    "2130286858244640770",
+    "2130292223371526381",
+    "2130291985768456244",
+    "2130293820935876806",
+    "2130293752917020824",
+    "2130293039398592714",
+    "2130292796636401716",
+    "2130292722124968443",
+    "2130290964849959320",
+    "h:2240afce98a878fe",
+    "h:f0eaa6af840faeac"
   ],
   "posts": [
     {
@@ -938,6 +951,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "انواع تنهایی‌های پنهان انسان",
       "tweet": "2130256211924967832",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186126775",
+      "ts": "2026-12-08T13:37:14+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "قدرت درونی پس از سختی‌ها",
+      "tweet": "2130290964849959320",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
