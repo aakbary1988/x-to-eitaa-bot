@@ -924,7 +924,11 @@
     "2130275037034758582",
     "2130248523044077912",
     "h:1b7842e34c1c8814",
-    "h:c886618dff17090a"
+    "h:c886618dff17090a",
+    "2129644653267882037",
+    "2130029830800638124",
+    "h:b47895347aca8e36",
+    "h:ea08e39cba72506e"
   ],
   "posts": [
     {
@@ -1001,6 +1005,19 @@
       "query": "lang:en min_faves:60 filter:safe (\"scientists discovered\" OR \"new technology\" OR \"weird science\" OR \"unexpected discovery\" OR \"AI just\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "دوره فشرده هوش مصنوعی استنفورد",
       "tweet": "2130248523044077912",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186177048",
+      "ts": "2026-12-08T18:32:56+00:00",
+      "score": 85,
+      "credibility": 100,
+      "source": "search",
+      "query": "lang:en min_faves:300 filter:safe filter:images (funny OR hilarious OR \"this made me laugh\" OR meme) -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "شوخی با موزه بریتانیا",
+      "tweet": "2130029830800638124",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
