@@ -974,7 +974,21 @@
     "ext:cefae80e2d10ee528088e140",
     "2130424261412360350",
     "h:b8582bf2af5f9052",
-    "h:444d54e099b09194"
+    "h:444d54e099b09194",
+    "2130440028283433175",
+    "2130443447764914676",
+    "2130442111539622065",
+    "2130440644308979737",
+    "2130444089292415273",
+    "2130443208375390654",
+    "2130443069451284930",
+    "2130443074367283295",
+    "2130443080054755379",
+    "2130443084899237990",
+    "2130443089970176378",
+    "2130443094155751624",
+    "h:40ceef973063bb89",
+    "h:a7efd50966949c17"
   ],
   "posts": [
     {
@@ -1103,6 +1117,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "رقابت پنهان انرژی برای هوش مصنوعی",
       "tweet": "2130424261412360350",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186205184",
+      "ts": "2026-12-08T23:35:46+00:00",
+      "score": 92,
+      "credibility": 85,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "چرا افراد ADHD در پاسخ به سوالات ساده قفل می‌کنند",
+      "tweet": "2130443069451284930",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
