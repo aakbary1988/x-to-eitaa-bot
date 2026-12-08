@@ -872,7 +872,22 @@
     "ext:23ae0adecc2dcaba84616b9f",
     "2130248526752026632",
     "h:0d15aa416fe83556",
-    "h:9ac80013269f85f1"
+    "h:9ac80013269f85f1",
+    "2130256665928777976",
+    "2130253855195582807",
+    "2130261150961197509",
+    "2130254207592571249",
+    "2130258680121577577",
+    "2130257384572621266",
+    "2130255959142666472",
+    "2130263620739117381",
+    "2130262570745434194",
+    "2130261369945796844",
+    "2130259321485144561",
+    "2130256827665260676",
+    "2130256211924967832",
+    "h:d663c1699fffe05a",
+    "h:12b8148669caace6"
   ],
   "posts": [
     {
@@ -910,6 +925,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "مهارت شروع قبل از آمادگی",
       "tweet": "2130248526752026632",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186108021",
+      "ts": "2026-12-08T11:40:49+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "انواع تنهایی‌های پنهان انسان",
+      "tweet": "2130256211924967832",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
