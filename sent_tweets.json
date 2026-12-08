@@ -808,7 +808,25 @@
     "2129966702360420682",
     "2129984874618773932",
     "h:ff8e2c564e4b34ad",
-    "h:01120b013281872a"
+    "h:01120b013281872a",
+    "2129589559784612147",
+    "2130091244256739632",
+    "2129994156399337474",
+    "2129547952116949119",
+    "2130003833954685287",
+    "2129994389246402995",
+    "2130023003757167096",
+    "2129972493628674429",
+    "2129611849591349394",
+    "2129148370685940212",
+    "2129151673285439539",
+    "2129554053285937257",
+    "h:d91a60dd08c76519",
+    "ext:ab4e4b4624facd1312e80cb3",
+    "ext:a323c24156c6d23e9d53813f",
+    "2129219286459879472",
+    "h:87cb01a36255889b",
+    "h:7b6a202802b3d3f3"
   ],
   "posts": [
     {
@@ -820,6 +838,19 @@
       "query": "lang:en min_faves:60 filter:safe (\"scientists discovered\" OR \"new technology\" OR \"weird science\" OR \"unexpected discovery\" OR \"AI just\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "هوش مصنوعی در امنیت سایبری",
       "tweet": "2129984874618773932",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186063693",
+      "ts": "2026-12-08T07:40:38+00:00",
+      "score": 80,
+      "credibility": 100,
+      "source": "search",
+      "query": "lang:en min_faves:300 filter:safe filter:images (funny OR hilarious OR \"this made me laugh\" OR meme) -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "منطق خنده‌دار برای فرار از شکست",
+      "tweet": "2129219286459879472",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
