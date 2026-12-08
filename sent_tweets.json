@@ -928,7 +928,24 @@
     "2129644653267882037",
     "2130029830800638124",
     "h:b47895347aca8e36",
-    "h:ea08e39cba72506e"
+    "h:ea08e39cba72506e",
+    "2129560281353191667",
+    "2130283344093237371",
+    "2130314135670071309",
+    "2129697390949261567",
+    "2129314306848407817",
+    "2130141759942361200",
+    "2130205950057329062",
+    "2130072111083651079",
+    "2130294600569143802",
+    "2129365784568697070",
+    "2130193328557969735",
+    "2129977135893000346",
+    "ext:46f89d84d5da48cb2ee385c5",
+    "ext:2a6c813ee58a49393c6dacaa",
+    "2130034108432798207",
+    "h:6700cb3063386810",
+    "h:823ef6bf33ce4865"
   ],
   "posts": [
     {
@@ -1018,6 +1035,19 @@
       "query": "lang:en min_faves:300 filter:safe filter:images (funny OR hilarious OR \"this made me laugh\" OR meme) -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "شوخی با موزه بریتانیا",
       "tweet": "2130029830800638124",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186188084",
+      "ts": "2026-12-08T19:41:20+00:00",
+      "score": 80,
+      "credibility": 95,
+      "source": "search",
+      "query": "lang:en min_faves:300 filter:safe filter:images (funny OR hilarious OR \"this made me laugh\" OR meme) -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "واکنش عجیب گوزن هنگام ترس",
+      "tweet": "2130034108432798207",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
