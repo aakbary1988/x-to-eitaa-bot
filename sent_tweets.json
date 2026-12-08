@@ -945,7 +945,18 @@
     "ext:2a6c813ee58a49393c6dacaa",
     "2130034108432798207",
     "h:6700cb3063386810",
-    "h:823ef6bf33ce4865"
+    "h:823ef6bf33ce4865",
+    "2130249713404506218",
+    "2130338911683764426",
+    "2130137035512160479",
+    "2130410150725079159",
+    "2130409486800338945",
+    "2130409588482572792",
+    "2130408576027857361",
+    "2130413619930444245",
+    "2130413377461924114",
+    "h:74df091156137dff",
+    "h:b42b19e6e531dcb2"
   ],
   "posts": [
     {
@@ -1048,6 +1059,19 @@
       "query": "lang:en min_faves:300 filter:safe filter:images (funny OR hilarious OR \"this made me laugh\" OR meme) -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "واکنش عجیب گوزن هنگام ترس",
       "tweet": "2130034108432798207",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186199189",
+      "ts": "2026-12-08T21:36:42+00:00",
+      "score": 85,
+      "credibility": 75,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "نقش کریپتو در پیشرفت هوش مصنوعی",
+      "tweet": "2130413377461924114",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
