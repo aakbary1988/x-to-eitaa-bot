@@ -87,14 +87,29 @@ jobs:
           X_COOKIES: ${{ secrets.X_COOKIES }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
           CHANNEL_FOOTER: ${{ vars.CHANNEL_FOOTER }}
+          CHANNEL_USERNAME: ${{ vars.CHANNEL_USERNAME }}
+          ADMIN_CHAT_ID: ${{ vars.ADMIN_CHAT_ID }}
+          ALERT_AFTER_RUNS: ${{ vars.ALERT_AFTER_RUNS }}
           MAX_POSTS_PER_RUN: ${{ vars.MAX_POSTS_PER_RUN }}
           MAX_REVIEWS_PER_RUN: ${{ vars.MAX_REVIEWS_PER_RUN }}
           MAX_RUN_SECONDS: ${{ vars.MAX_RUN_SECONDS }}
           LOOKBACK_DAYS: ${{ vars.LOOKBACK_DAYS }}
+          MIN_SCORE: ${{ vars.MIN_SCORE }}
+          STRONG_SCORE: ${{ vars.STRONG_SCORE }}
           MIN_TEXT_CHARS_NO_PHOTO: ${{ vars.MIN_TEXT_CHARS_NO_PHOTO }}
           MIN_TEXT_CHARS_WITH_PHOTO: ${{ vars.MIN_TEXT_CHARS_WITH_PHOTO }}
           TARGET_ACCOUNTS: ${{ vars.TARGET_ACCOUNTS }}
+          ENABLE_EXTERNAL: ${{ vars.ENABLE_EXTERNAL }}
+          EXTERNAL_REVIEWS: ${{ vars.EXTERNAL_REVIEWS }}
+          ENABLE_REDDIT: ${{ vars.ENABLE_REDDIT }}
+          ENABLE_HN: ${{ vars.ENABLE_HN }}
+          ENABLE_RSS: ${{ vars.ENABLE_RSS }}
+          REDDIT_SUBS: ${{ vars.REDDIT_SUBS }}
+          RSS_FEEDS: ${{ vars.RSS_FEEDS }}
         run: python main.py
 
       - name: Save sent tweets state

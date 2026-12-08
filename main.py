@@ -20,14 +20,18 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import html as html_lib
 import json
 import os
+import random
 import re
 import sys
+import tempfile
 import time
 import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 import requests
@@ -105,6 +109,9 @@ EITAA_API = "https://eitaayar.ir/api"
 
 GEMINI_API_KEY = env_str("GEMINI_API_KEY")
 GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-3.6-flash")
+# زنجیرهٔ جایگزین رایگان وقتی همهٔ مدل‌های Gemini شلوغ/قطع شوند (اختیاری)
+OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = env_str("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
 # اگر مدل اول شلوغ/در دسترس نبود، مدل‌های بعدی امتحان می‌شوند
 GEMINI_MODELS: list[str] = []
 for _name in [GEMINI_MODEL, *env_str("GEMINI_MODELS", "gemini-3.5-flash,gemini-3.1-flash-lite").split(",")]:
@@ -150,6 +157,46 @@ TARGET_ACCOUNTS = [
     for name in env_str("TARGET_ACCOUNTS").split(",")
     if name.strip()
 ]
+
+# --- بازخورد بازدید (حلقهٔ یادگیری) ---
+# کانال عمومی ایتا برای خواندن بازدید پست‌ها (بدون API اضافه)
+CHANNEL_USERNAME = env_str("CHANNEL_USERNAME", "ReTweetHub").strip().lstrip("@")
+MIN_POSTS_FOR_ADAPT = max(1, env_int("MIN_POSTS_FOR_ADAPT", 8))  # حداقل داده برای تنظیم آستانه
+POOR_VIEWS = max(1, env_int("POOR_VIEWS", 400))  # زیر این بازدید یعنی پست قوی هم کم دیده شده
+MIN_SCORE_FLOOR = max(0, env_int("MIN_SCORE_FLOOR", 60))
+MIN_SCORE_CAP = min(100, env_int("MIN_SCORE_CAP", 85))
+MIN_POSTS_PER_QUERY = max(2, env_int("MIN_POSTS_PER_QUERY", 4))  # حداقل پست از یک کوئری برای قضاوت
+WORSE_QUERY_RATIO = 0.4  # کوئری با میانگین بازدیدِ کمتر از ۴۰٪ کل، کنار گذاشته می‌شود
+MIN_QUERIES_KEEP = 3  # حداقل کوئری‌ای که همیشه در چرخش می‌ماند
+
+# --- پایش خاموشی ---
+ADMIN_CHAT_ID = env_str("ADMIN_CHAT_ID").lstrip("@")  # چت/کانال ادمین برای هشدار (می‌تواند خود کانال باشد)
+ALERT_AFTER_RUNS = max(1, env_int("ALERT_AFTER_RUNS", 6))  # بعد از چند اجرا بدون پست هشدار بده
+
+# --- منابع خارجی (رایگان، بدون کلید) ---
+ENABLE_EXTERNAL = env_bool("ENABLE_EXTERNAL", True)
+EXTERNAL_REVIEWS = max(0, env_int("EXTERNAL_REVIEWS", 3))  # سهم بررسی Gemini برای منابع خارج از X
+EXTERNAL_MIN_CHARS = max(10, env_int("EXTERNAL_MIN_CHARS", 25))  # حداقل طول مطلب خارجی
+REDDIT_SUBS = [
+    s.strip()
+    for s in env_str(
+        "REDDIT_SUBS",
+        "todayilearned,interestingasfuck,Damnthatsinteresting,Showerthoughts,space,learnprogramming",
+    ).split(",")
+    if s.strip()
+]
+RSS_FEEDS = [
+    s.strip()
+    for s in env_str(
+        "RSS_FEEDS",
+        "https://www.nasa.gov/feed/,https://apod.nasa.gov/apod.rss,"
+        "https://www.smithsonianmag.com/rss/latest_articles/",
+    ).split(",")
+    if s.strip()
+]
+ENABLE_REDDIT = env_bool("ENABLE_REDDIT", True)
+ENABLE_HN = env_bool("ENABLE_HN", True)
+ENABLE_RSS = env_bool("ENABLE_RSS", True)
 
 # شکارچی محتوا: مطالب جذاب به هر زبانی (فارسی و انگلیسی) که به فارسی ترجمه می‌شوند.
 # پنج موتور شکار: تازه‌ها، کم‌لایک‌ها، پربحث‌ها، موضوعی، پتانسیل وایرال.
@@ -383,6 +430,72 @@ def clean_tweet_text(text: str | None) -> str:
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
+# عبارت‌های کلی که نباید باعث «تکرار معنایی» شوند
+GENERIC_THEME_TOKENS = {
+    "هوش",
+    "مصنوعی",
+    "دانستنی",
+    "علمی",
+    "جالب",
+    "تکنولوژی",
+    "فناوری",
+    "حقایق",
+    "عجیب",
+    "طنز",
+    "سرگرمی",
+    "مطلب",
+    "دنیا",
+    "ایران",
+}
+
+
+def theme_tokens(text: str) -> set[str]:
+    """واژه‌های معنایی یک عبارت کوتاه (فارسی/انگلیسی) برای مقایسهٔ موضوع."""
+    normalized = (text or "").lower()
+    for source, target in (("ي", "ی"), ("ك", "ک"), ("ۀ", "ه")):
+        normalized = normalized.replace(source, target)
+    normalized = normalized.replace("\u200c", " ")
+    return set(re.findall(r"[\u0600-\u06FFA-Za-z0-9]{3,}", normalized))
+
+
+def _tokens_match(first: str, second: str) -> bool:
+    """تطبیق سادهٔ واژه‌های فارسی/انگلیسی با ریشهٔ مشترک (ربات/رباتی، شناسد/شناسایی)."""
+    if first == second:
+        return True
+    limit = min(len(first), len(second))
+    if limit < 4:
+        return False
+    common = 0
+    for left_char, right_char in zip(first, second):
+        if left_char != right_char:
+            break
+        common += 1
+    return common >= 4 and common >= 0.7 * limit
+
+
+def themes_similar(first: str, second: str) -> bool:
+    """تشخیص تکرار معنایی: یک داستان با متن/بازنویسی متفاوت."""
+    left = theme_tokens(first)
+    right = theme_tokens(second)
+    if len(left) < 2 or len(right) < 2:
+        return False
+    # عبارت‌های کلی (وقتی سردبیر موضوع دقیق نداده) مبنای تکرار نیستند
+    if left <= GENERIC_THEME_TOKENS or right <= GENERIC_THEME_TOKENS:
+        return False
+    matched_right: set[str] = set()
+    matched = 0
+    for token in left:
+        for other in right - matched_right:
+            if _tokens_match(token, other):
+                matched_right.add(other)
+                matched += 1
+                break
+    if matched < 2:
+        return False
+    # ضریب همپوشانی: کافی است هستهٔ موضوع مشترک باشد
+    return matched / min(len(left), len(right)) >= 0.8
+
+
 def text_fingerprint(text: str) -> str:
     """هش پایدار متن (با نرمال‌سازی فارسی) برای جلوگیری از انتشار دوبارهٔ همان مطلب."""
     normalized = (text or "").lower()
@@ -529,6 +642,11 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
 **credibility (اعتبار):** ۰ تا ۱۰۰ — چقدر می‌توان به صحت آن اعتماد کرد.
 ادعای علمی بدون منبع یا داستان غیرقابل‌باور را پایین بگیر (مثلاً credibility: 40).
 
+**theme (موضوع/خط داستان):** یک عبارت ۳ تا ۶ کلمه‌ای فارسی و **خاص** که هستهٔ مطلب را
+خلاصه کند، مثلاً «رباتی که گربه‌ها را می‌شناسد» یا «چرا خواب‌دیدن تکرار می‌شود».
+از عبارت‌های کلی مثل «دانستنی علمی»، «مطلب جالب» یا «هوش مصنوعی» استفاده نکن.
+این فیلد فقط برای تشخیص مطالب تکراری با متن‌های متفاوت است؛ در متن انتشار نمی‌آید.
+
 **قانون:** فقط وقتی `approved` برابر `true` باشد که هم score بالای حد نصاب باشد،
 هم موضوع در فهرست مجاز باشد. اگر مطلب جذاب ولی اعتبار نامشخص دارد، approved=true
 بگذار ولی credibility را پایین بیاور تا در مرحلهٔ بعدی بررسی شود.
@@ -547,6 +665,7 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
   "score": 85,
   "credibility": 80,
   "reason": "دلیل خیلی کوتاه فارسی",
+  "theme": "موضوع در ۳ تا ۶ کلمه فارسی",
   "persian_text": "متن نهایی فارسی و آماده انتشار (در صورت رد، خالی)"
 }}
 
@@ -578,6 +697,7 @@ def review_with_gemini(
             "reason": "GEMINI_API_KEY تنظیم نشده",
             "score": 0,
             "credibility": 0,
+            "theme": "",
         }
 
     kind = "رشته‌توییت" if is_thread else "توییت"
@@ -618,19 +738,28 @@ def review_with_gemini(
     last_reason = "Gemini پاسخ نداد"
     for model in GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for attempt in (1, 2):
+        # ۳ تلاش با تأخیر فزاینده برای خطاهای موقت (۴۲۹/۵xx)؛ بعد مدل بعدی
+        for attempt in (1, 2, 3):
             try:
                 response = requests.post(url, params=params, json=payload, timeout=45)
             except requests.RequestException as exc:
                 last_reason = f"خطای شبکه Gemini ({model}): {exc}"
+                if attempt < 3:
+                    time.sleep(3 * attempt)
+                    continue
                 break  # مدل بعدی
 
-            if response.status_code in {429, 404, 500, 502, 503, 504}:
+            if response.status_code in {429, 500, 502, 503, 504}:
                 last_reason = f"{model}: HTTP {response.status_code}"
-                if response.status_code in {429, 500, 502, 503, 504} and attempt == 1:
-                    log(f"⏳ {model} موقتاً پاسخ نداد ({response.status_code})؛ تلاش دوباره.")
-                    time.sleep(4)
+                if attempt < 3:
+                    delay = 8 if response.status_code == 429 else 4 * attempt
+                    log(f"⏳ {model} موقتاً پاسخ نداد ({response.status_code})؛ {delay} ثانیه بعد دوباره.")
+                    time.sleep(delay)
                     continue
+                break  # مدل بعدی
+
+            if response.status_code == 404:
+                last_reason = f"{model}: مدل موجود نیست (HTTP 404)"
                 break  # مدل بعدی
 
             if response.status_code != 200:
@@ -640,6 +769,7 @@ def review_with_gemini(
                     "reason": f"خطای API گوگل ({response.status_code}): {response.text[:160]}",
                     "score": 0,
                     "credibility": 0,
+                    "theme": "",
                 }
 
             try:
@@ -657,59 +787,117 @@ def review_with_gemini(
                     "reason": f"مسدود توسط فیلتر ایمنی Gemini ({feedback})",
                     "score": 0,
                     "credibility": 0,
+                    "theme": "",
                 }
 
             raw = ""
             for part in candidates[0].get("content", {}).get("parts", []):
                 raw += part.get("text", "")
-            raw = raw.strip()
-            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE)
+            review = parse_review(raw)
+            if review is None:
+                last_reason = f"{model}: پاسخ قابل‌فهم نبود ({raw[:80]})"
+                break  # مدل بعدی
+            return review
 
-            match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
-            if not match:
-                last_reason = f"{model}: پاسخ غیرقابل‌فهم ({raw[:80]})"
-                break
+    # زنجیرهٔ جایگزین رایگان (فقط متن؛ عکس برای این مدل ارسال نمی‌شود)
+    if OPENROUTER_API_KEY:
+        raw = openrouter_generate(prompt)
+        if raw:
+            review = parse_review(raw)
+            if review is not None:
+                log(f"♻️ بررسی با مدل جایگزین OpenRouter انجام شد ({OPENROUTER_MODEL}).")
+                return review
+            last_reason = "OpenRouter: پاسخ قابل‌فهم نبود"
+        elif not last_reason or last_reason == "Gemini پاسخ نداد":
+            last_reason = "OpenRouter هم پاسخ نداد"
 
-            try:
-                data = json.loads(match.group(0))
-            except json.JSONDecodeError:
-                last_reason = f"{model}: JSON نامعتبر"
-                break
+    return {"status": "error", "text": "", "reason": last_reason, "score": 0, "credibility": 0, "theme": ""}
 
-            approved = bool(data.get("approved"))
-            reason = str(data.get("reason", "")).strip()[:200]
-            persian_text = str(data.get("persian_text", "")).strip()
-            score = _as_int(data.get("score"), 0)
-            credibility = _as_int(data.get("credibility"), 50)
 
-            if approved and not persian_text:
-                last_reason = f"{model}: متن فارسی خالی"
-                break
-            if not approved:
-                return {
-                    "status": "rejected",
-                    "text": "",
-                    "reason": reason or "رد شد",
-                    "score": score,
-                    "credibility": credibility,
-                }
-            return {
-                "status": "approved",
-                "text": persian_text,
-                "reason": reason,
-                "score": score,
-                "credibility": credibility,
-            }
+def parse_review(raw: str) -> dict[str, Any] | None:
+    """JSON خروجی سردبیر را می‌خواند؛ اگر قابل‌فهم نبود None برمی‌گرداند."""
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw or "").strip(), flags=re.IGNORECASE)
+    match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
 
-    return {"status": "error", "text": "", "reason": last_reason, "score": 0, "credibility": 0}
+    approved = bool(data.get("approved"))
+    reason = str(data.get("reason", "")).strip()[:200]
+    persian_text = str(data.get("persian_text", "")).strip()
+    score = _as_int(data.get("score"), 0)
+    credibility = _as_int(data.get("credibility"), 50)
+    theme = str(data.get("theme", "")).strip()[:120]
+
+    if approved and not persian_text:
+        return None
+    if not approved:
+        return {
+            "status": "rejected",
+            "text": "",
+            "reason": reason or "رد شد",
+            "score": score,
+            "credibility": credibility,
+            "theme": theme,
+        }
+    return {
+        "status": "approved",
+        "text": persian_text,
+        "reason": reason,
+        "score": score,
+        "credibility": credibility,
+        "theme": theme,
+    }
+
+
+def openrouter_generate(prompt: str) -> str:
+    """fallback رایگان OpenRouter؛ خالی یعنی ناموفق. فقط وقتی کلید تنظیم شده باشد."""
+    if not OPENROUTER_API_KEY:
+        return ""
+    try:
+        response = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": OPENROUTER_MODEL,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1,
+                "max_tokens": 2048,
+            },
+            timeout=60,
+        )
+    except requests.RequestException as exc:
+        log(f"⚠️ خطای شبکه OpenRouter: {exc}")
+        return ""
+    if response.status_code != 200:
+        log(f"⚠️ OpenRouter HTTP {response.status_code}")
+        return ""
+    try:
+        data = response.json()
+        return str(data["choices"][0]["message"]["content"] or "").strip()
+    except (ValueError, KeyError, IndexError, TypeError):
+        log("⚠️ پاسخ OpenRouter قابل‌فهم نبود")
+        return ""
 
 
 # --------------------------------------------------------------------------- #
 # Eitaa
 # --------------------------------------------------------------------------- #
-def _eitaa_post(method: str, data: dict[str, Any], files: dict | None = None) -> tuple[bool, str]:
+def _eitaa_post(
+    method: str, data: dict[str, Any], files: dict | None = None
+) -> tuple[bool, str, str]:
+    """(ok, خطا, شناسهٔ پیام) — شناسه برای پایش بازدید لازم است."""
     url = f"{EITAA_API}/{EITAA_TOKEN}/{method}"
     last_error = ""
+    message_id = ""
     for attempt in range(1, 4):
         try:
             if files:
@@ -731,22 +919,25 @@ def _eitaa_post(method: str, data: dict[str, Any], files: dict | None = None) ->
         if result.get("ok") is True:
             info = result.get("result")
             if isinstance(info, dict) and info.get("message_id"):
-                log(f"📨 شناسه پیام ایتا: {info['message_id']}")
-            return True, ""
+                message_id = str(info["message_id"])
+                log(f"📨 شناسه پیام ایتا: {message_id}")
+            return True, "", message_id
 
         last_error = str(result.get("description") or result.get("error") or result)[:200]
         # خطاهای منطقی (مثل توکن اشتباه) با تلاش دوباره حل نمی‌شوند
         if response.status_code in {400, 401, 403, 404}:
             break
         time.sleep(3 * attempt)
-    return False, last_error
+    return False, last_error, ""
 
 
-def eitaa_send_message(text: str) -> tuple[bool, str]:
-    return _eitaa_post("sendMessage", {"chat_id": EITAA_CHAT_ID, "text": text})
+def eitaa_send_message(text: str, chat_id: str | None = None) -> tuple[bool, str, str]:
+    return _eitaa_post(
+        "sendMessage", {"chat_id": chat_id or EITAA_CHAT_ID, "text": text}
+    )
 
 
-def eitaa_send_photo(photo: tuple[bytes, str], caption: str = "") -> tuple[bool, str]:
+def eitaa_send_photo(photo: tuple[bytes, str], caption: str = "") -> tuple[bool, str, str]:
     data, mime = photo
     extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}.get(mime, "jpg")
     payload: dict[str, Any] = {"chat_id": EITAA_CHAT_ID}
@@ -759,18 +950,21 @@ def eitaa_send_photo(photo: tuple[bytes, str], caption: str = "") -> tuple[bool,
     )
 
 
-async def publish(post_text: str, photos: list[tuple[bytes, str]]) -> bool:
-    """هر پست = یک پیام. عکس همیشه با متن فرستاده می‌شود؛ هیچ عکس خالی تولید نمی‌شود."""
+async def publish(post_text: str, photos: list[tuple[bytes, str]]) -> tuple[bool, str]:
+    """هر پست = یک پیام. عکس همیشه با متن فرستاده می‌شود؛ هیچ عکس خالی تولید نمی‌شود.
+    خروجی: (موفق؟، شناسهٔ پیام اولین پیام برای پایش بازدید)."""
     text = post_text.strip()
 
     if not photos:
+        first_id = ""
         for chunk in split_text(text):
-            ok, error = eitaa_send_message(chunk)
+            ok, error, message_id = eitaa_send_message(chunk)
             if not ok:
                 log(f"❌ ارسال متن به ایتا ناموفق: {error}")
-                return False
+                return False, ""
+            first_id = first_id or message_id
             await asyncio.sleep(2)
-        return True
+        return True, first_id
 
     # متنِ کوتاه (تا حد caption) روی خود عکس می‌رود
     if len(text) <= EITAA_CAPTION_LIMIT:
@@ -784,10 +978,10 @@ async def publish(post_text: str, photos: list[tuple[bytes, str]]) -> bool:
         caption = text[:cut].rstrip()
         rest = text[cut:].strip()
 
-    ok, error = eitaa_send_photo(photos[0], caption=caption)
+    ok, error, message_id = eitaa_send_photo(photos[0], caption=caption)
     if not ok:
         log(f"❌ ارسال عکس به ایتا ناموفق: {error}")
-        return False
+        return False, ""
 
     # عکس‌های اضافیِ همان پست با این محدودیت حذف شده‌اند (فقط ۱ عکس)
     if len(photos) > 1:
@@ -796,39 +990,476 @@ async def publish(post_text: str, photos: list[tuple[bytes, str]]) -> bool:
     if rest:
         await asyncio.sleep(2)
         for chunk in split_text(rest):
-            ok, error = eitaa_send_message(chunk)
+            ok, error, _ = eitaa_send_message(chunk)
             if not ok:
                 log(f"❌ ارسال ادامهٔ متن به ایتا ناموفق: {error}")
-                return False
+                return False, message_id
             await asyncio.sleep(2)
-    return True
+    return True, message_id
 
 
 # --------------------------------------------------------------------------- #
 # State
 # --------------------------------------------------------------------------- #
-def load_seen_ids() -> list[str]:
+def load_state() -> dict[str, Any]:
+    """وضعیت کامل ربات؛ با فرمت قدیمی (لیست سادهٔ شناسه‌ها) هم سازگار است."""
+    state: dict[str, Any] = {
+        "ids": [],
+        "posts": [],
+        "streak": 0,
+        "last_alert_streak": 0,
+    }
     if not STATE_FILE.exists():
-        return []
+        return state
     try:
         data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            return [str(item) for item in data]
     except (json.JSONDecodeError, OSError) as exc:
         log(f"⚠️ فایل وضعیت خوانده نشد ({exc})؛ از صفر شروع می‌کنم.")
-    return []
+        return state
+
+    if isinstance(data, list):  # فرمت قدیمی: فقط شناسه‌ها
+        state["ids"] = [str(item) for item in data]
+        return state
+    if not isinstance(data, dict):
+        return state
+
+    if isinstance(data.get("ids"), list):
+        state["ids"] = [str(item) for item in data["ids"]]
+    if isinstance(data.get("posts"), list):
+        state["posts"] = [
+            item for item in data["posts"] if isinstance(item, dict) and item.get("id")
+        ]
+    state["streak"] = _as_int(data.get("streak"), 0)
+    state["last_alert_streak"] = _as_int(data.get("last_alert_streak"), 0)
+    return state
 
 
-def save_seen_ids(ids: list[str]) -> None:
-    trimmed = ids[-8000:]
+def save_state_file(state: dict[str, Any]) -> None:
     try:
+        # مهم: لیست‌ها «in place» کوتاه می‌شوند تا مرجع‌های Runner (seen_ids/posts)
+        # پس از هر ذخیره همگام بمانند؛ جایگزینی لیست باعث گم‌شدن شناسه‌های جدید می‌شد.
+        if not isinstance(state.get("ids"), list):
+            state["ids"] = []
+        state["ids"][:] = [str(item) for item in state["ids"]][-8000:]
+        if not isinstance(state.get("posts"), list):
+            state["posts"] = []
+        state["posts"][:] = state["posts"][-300:]
         STATE_FILE.write_text(
-            json.dumps(trimmed, ensure_ascii=False, indent=2) + "\n",
+            json.dumps(state, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
             newline="\n",
         )
     except OSError as exc:
         log(f"⚠️ ذخیره فایل وضعیت ناموفق: {exc}")
+
+
+def load_seen_ids() -> list[str]:
+    return load_state()["ids"]
+
+
+def save_seen_ids(ids: list[str]) -> None:
+    """سازگاری با فراخوانی‌های قدیمی؛ شناسه‌ها را در وضعیت جدید ادغام می‌کند."""
+    state = load_state()
+    state["ids"] = list(ids)
+    save_state_file(state)
+
+
+# --------------------------------------------------------------------------- #
+# Views feedback: خواندن بازدید پست‌های منتشرشده از صفحهٔ عمومی کانال
+# --------------------------------------------------------------------------- #
+def parse_channel_views(html_text: str) -> dict[str, int]:
+    """شناسهٔ پیام → تعداد بازدید (data-count در صفحهٔ عمومی ایتا)."""
+    views: dict[str, int] = {}
+    if not html_text:
+        return views
+    parts = re.split(r'etme_widget_message_wrap[^>]*?id="(\d+)"', html_text)
+    for index in range(1, len(parts), 2):
+        message_id = parts[index]
+        segment = parts[index + 1] if index + 1 < len(parts) else ""
+        match = re.search(r'data-count="(\d+)"', segment)
+        if match:
+            views[message_id] = int(match.group(1))
+    return views
+
+
+def fetch_channel_views(post_ids: list[str]) -> dict[str, int]:
+    """صفحهٔ عمومی کانال را می‌خواند؛ برای پست‌های ندیده از ?after هم کمک می‌گیرد."""
+    found: dict[str, int] = {}
+    wanted = [str(pid) for pid in post_ids]
+    if not wanted or not CHANNEL_USERNAME:
+        return found
+    urls = [f"https://eitaa.com/{CHANNEL_USERNAME}"]
+    # حداکثر ۳ درخواست کمکی در هر اجرا
+    urls += [f"https://eitaa.com/{CHANNEL_USERNAME}?after={pid}" for pid in wanted[:3]]
+
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; ReTweetHubBot/1.0)"}
+    for url in urls:
+        missing = [pid for pid in wanted if pid not in found]
+        if not missing:
+            break
+        try:
+            response = requests.get(url, timeout=15, headers=headers)
+        except requests.RequestException as exc:
+            log(f"⚠️ خواندن بازدید کانال ناموفق ({exc})")
+            continue
+        if response.status_code != 200:
+            continue
+        found.update(parse_channel_views(response.text))
+    return {pid: views for pid, views in found.items() if pid in set(wanted)}
+
+
+def refresh_views(state: dict[str, Any]) -> bool:
+    """بازدید ۱۲ پست اخیر را به‌روز می‌کند (برای تنظیم آستانه و کوئری‌ها)."""
+    posts = [item for item in state.get("posts", []) if item.get("id")]
+    if not posts:
+        return False
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    recent = posts[-12:]
+    views_map = fetch_channel_views([str(item["id"]) for item in recent])
+    if not views_map:
+        log("ℹ️ بازدیدها این بار خوانده نشد؛ در اجرای بعدی دوباره تلاش می‌شود.")
+        return False
+    updated = 0
+    for item in recent:
+        views = views_map.get(str(item["id"]))
+        if views is None:
+            continue
+        item["views_prev"] = item.get("views", 0)
+        item["views"] = views
+        item["views_checked"] = now
+        updated += 1
+    if updated:
+        log(f"👁 بازدید {updated} پست اخیر به‌روز شد.")
+    return updated > 0
+
+
+def dynamic_min_score(posts: list[dict[str, Any]]) -> tuple[int, str]:
+    """آستانهٔ امتیاز را بر اساس بازدید واقعی پست‌های گذشته تنظیم می‌کند."""
+    rated = [p for p in posts if p.get("score") and (p.get("views") or 0) > 0]
+    if len(rated) < MIN_POSTS_FOR_ADAPT:
+        return MIN_SCORE, f"داده کافی نیست ({len(rated)} از {MIN_POSTS_FOR_ADAPT} پست با بازدید)"
+    low = [p["views"] for p in rated if p["score"] < STRONG_SCORE]
+    high = [p["views"] for p in rated if p["score"] >= STRONG_SCORE]
+    med_low = float(median(low)) if low else 0.0
+    med_high = float(median(high)) if high else 0.0
+
+    result = MIN_SCORE
+    reasons: list[str] = []
+    if len(low) >= 3 and high and med_low >= 0.7 * med_high and result > MIN_SCORE_FLOOR:
+        result -= 5
+        reasons.append(
+            f"پست‌های متوسط ({int(med_low)} بازدید) به پایهٔ قوی ({int(med_high)}) نزدیک‌اند"
+        )
+    if high and med_high < POOR_VIEWS and result < MIN_SCORE_CAP:
+        result += 5
+        reasons.append(f"حتی پست‌های قوی کم‌دید شدند ({int(med_high)} بازدید)")
+    result = max(MIN_SCORE_FLOOR, min(MIN_SCORE_CAP, result))
+    return result, "؛ ".join(reasons) if reasons else "بدون تغییر"
+
+
+def demoted_queries(posts: list[dict[str, Any]]) -> set[str]:
+    """کوئری‌هایی که پست کم‌بازدید می‌دهند و باید موقتاً کنار بروند."""
+    by_query: dict[str, list[int]] = {}
+    for item in posts:
+        query = item.get("query")
+        views = item.get("views") or 0
+        if query and views > 0:
+            by_query.setdefault(str(query), []).append(int(views))
+    all_views = [views for values in by_query.values() for views in values]
+    if len(all_views) < MIN_POSTS_PER_QUERY * 2:
+        return set()
+    overall = sum(all_views) / len(all_views)
+    bad = {
+        query
+        for query, values in by_query.items()
+        if len(values) >= MIN_POSTS_PER_QUERY
+        and (sum(values) / len(values)) < WORSE_QUERY_RATIO * overall
+    }
+    # هیچ‌وقت همهٔ کوئری‌ها حذف نمی‌شوند (حداقل چند کوئری برای چرخش می‌ماند)
+    if len(by_query) - len(bad) < min(MIN_QUERIES_KEEP, len(by_query)):
+        return set()
+    return bad
+
+
+def check_watchdog(runner: "Runner") -> None:
+    """شمارندهٔ «اجرا بدون پست»؛ بعد از N اجرا پیاپی به ادمین هشدار می‌دهد."""
+    if runner.dry_run:
+        return
+    state = runner.state
+    streak = _as_int(state.get("streak"), 0) + 1
+    state["streak"] = streak
+    runner.state_changed = True
+    runner.save_state()
+    log(f"📉 اجرای {streak} بدون پست از آخرین انتشار موفق.")
+
+    if not ADMIN_CHAT_ID:
+        return
+    if streak < ALERT_AFTER_RUNS or streak % ALERT_AFTER_RUNS:
+        return
+    if _as_int(state.get("last_alert_streak"), 0) >= streak:
+        return
+    state["last_alert_streak"] = streak
+    runner.state_changed = True
+    text = (
+        f"⚠️ هشدار ربات «شکارچی محتوا»\n"
+        f"{streak} اجرا پشت‌سرهم بدون هیچ پستی منتشر شده است.\n"
+        f"آخرین اجرا: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC\n"
+        f"محتمل‌ترین دلایل: کوکی X منقضی، قطعی Gemini، خشک‌شدن کوئری‌ها یا خطای ایتا.\n"
+        f"بررسی: تب Actions در مخزن، سپس یک اجرای دستی با force=true."
+    )
+    ok, error, _ = eitaa_send_message(text, chat_id=ADMIN_CHAT_ID)
+    if ok:
+        log(f"📨 هشدار خاموشی به {ADMIN_CHAT_ID} ارسال شد.")
+        runner.save_state()
+    else:
+        log(f"⚠️ ارسال هشدار ناموفق: {error}")
+
+
+# --------------------------------------------------------------------------- #
+# External sources: Reddit / Hacker News / RSS (رایگان، بدون کلید API)
+# --------------------------------------------------------------------------- #
+EXTERNAL_HEADERS = {
+    "User-Agent": "ReTweetHubBot/1.0 (content curation bot; +https://github.com/aakbary1988/x-to-eitaa-bot)"
+}
+
+
+def http_get(url: str, timeout: int = 25, headers: dict | None = None) -> Any | None:
+    """GET ساده؛ خطا را لاگ می‌کند و None برمی‌گرداند."""
+    try:
+        response = requests.get(url, timeout=timeout, headers=headers or EXTERNAL_HEADERS)
+    except requests.RequestException as exc:
+        log(f"⚠️ دریافت ناموفق {url[:90]}: {exc}")
+        return None
+    if response.status_code != 200:
+        log(f"⚠️ HTTP {response.status_code} از {url[:90]}")
+        return None
+    return response
+
+
+def _external_item(
+    source: str, external_id: str, title: str, text: str, url: str, image: str, likes: int
+) -> dict[str, Any]:
+    return {
+        "source": source,
+        "external_id": external_id,
+        "title": title.strip(),
+        "text": (text or "").strip(),
+        "url": url or "",
+        "image": image or "",
+        "likes": int(likes or 0),
+    }
+
+
+def fetch_reddit() -> list[dict[str, Any]]:
+    """پست‌های برتر روز از چند ساب‌رددیت سرگرمی/دانستنی (JSON عمومی)."""
+    if not ENABLE_REDDIT or not REDDIT_SUBS:
+        return []
+    subs = list(REDDIT_SUBS)
+    random.shuffle(subs)
+    items: list[dict[str, Any]] = []
+    for sub in subs[:3]:
+        response = http_get(f"https://www.reddit.com/r/{sub}/top.json?t=day&limit=25")
+        if response is None:
+            continue
+        try:
+            data = json.loads(response.text)
+        except ValueError:
+            continue
+        children = ((data or {}).get("data") or {}).get("children") or []
+        for child in children:
+            post = (child or {}).get("data") or {}
+            if post.get("over_18") or post.get("stickied") or post.get("spoiler"):
+                continue
+            title = str(post.get("title") or "").strip()
+            if not title:
+                continue
+            link = str(post.get("url_overridden_by_dest") or post.get("url") or "")
+            image = link if re.search(r"\.(jpg|jpeg|png|webp)(\?|$)", link, re.I) else ""
+            if not image:
+                images = ((post.get("preview") or {}).get("images") or [])[:1]
+                if images:
+                    source_url = ((images[0] or {}).get("source") or {}).get("url") or ""
+                    image = html_lib.unescape(source_url)
+            items.append(
+                _external_item(
+                    source=f"reddit r/{sub}",
+                    external_id=f"reddit:{post.get('id', '')}",
+                    title=title,
+                    text=str(post.get("selftext") or ""),
+                    url=f"https://www.reddit.com{post.get('permalink', '')}",
+                    image=image,
+                    likes=_as_int(post.get("score"), 0),
+                )
+            )
+    log(f"   ↳ ردیت: {len(items)} مطلب خام")
+    return items
+
+
+def fetch_hn() -> list[dict[str, Any]]:
+    """پربحث‌ترین مطالب Hacker News (JSON عمومی)."""
+    if not ENABLE_HN:
+        return []
+    response = http_get("https://hacker-news.firebaseio.com/v0/topstories.json")
+    if response is None:
+        return []
+    try:
+        ids = json.loads(response.text)
+    except ValueError:
+        return []
+    if not isinstance(ids, list):
+        return []
+    items: list[dict[str, Any]] = []
+    for item_id in ids[:15]:
+        single = http_get(f"https://hacker-news.firebaseio.com/v0/item/{item_id}.json", timeout=15)
+        if single is None:
+            continue
+        try:
+            story = json.loads(single.text)
+        except ValueError:
+            continue
+        if not isinstance(story, dict) or story.get("type") != "story":
+            continue
+        if story.get("deleted") or story.get("dead"):
+            continue
+        score = _as_int(story.get("score"), 0)
+        if score < 40:  # فقط مطالب واقعاً پربحث
+            continue
+        title = str(story.get("title") or "").strip()
+        if not title:
+            continue
+        url = str(story.get("url") or f"https://news.ycombinator.com/item?id={item_id}")
+        items.append(
+            _external_item(
+                source="hacker news",
+                external_id=f"hn:{item_id}",
+                title=title,
+                text="",
+                url=url,
+                image="",
+                likes=score,
+            )
+        )
+    log(f"   ↳ اخبار هکر: {len(items)} مطلب خام")
+    return items
+
+
+def _strip_html(value: str) -> str:
+    text = html_lib.unescape(value or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html_lib.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def fetch_rss() -> list[dict[str, Any]]:
+    """فیدهای RSS علمی/دانستنی (NASA، APOD، Smithsonian…)."""
+    if not ENABLE_RSS or not RSS_FEEDS:
+        return []
+    import xml.etree.ElementTree as ET
+
+    items: list[dict[str, Any]] = []
+    for feed in RSS_FEEDS[:4]:
+        response = http_get(feed, timeout=20)
+        if response is None:
+            continue
+        try:
+            root = ET.fromstring(response.text)
+        except ET.ParseError as exc:
+            log(f"⚠️ فید نامعتبر ({feed}): {exc}")
+            continue
+        channel = root.find("channel")
+        nodes = list(channel.findall("item")) if channel is not None else list(root.findall("entry"))
+        host = re.sub(r"^https?://", "", feed).split("/")[0]
+        for node in nodes[:6]:
+            title = str(node.findtext("title") or "").strip()
+            if not title:
+                continue
+            link = str(node.findtext("link") or "").strip()
+            description = (
+                node.findtext("description")
+                or node.findtext("summary")
+                or node.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
+                or ""
+            )
+            text = _strip_html(description)
+            image = ""
+            enclosure = node.find("enclosure")
+            if enclosure is not None and str(enclosure.get("type", "")).startswith("image/"):
+                image = str(enclosure.get("url") or "")
+            if not image:
+                media = node.find("{http://search.yahoo.com/mrss/}content")
+                if media is not None and str(media.get("type", "")).startswith("image/"):
+                    image = str(media.get("url") or "")
+            if not image:
+                decoded = html_lib.unescape(description or "")
+                match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', decoded, re.I)
+                if match:
+                    image = match.group(1)
+            items.append(
+                _external_item(
+                    source=f"rss {host}",
+                    external_id=f"rss:{link or title}",
+                    title=title,
+                    text=text,
+                    url=link,
+                    image=image,
+                    likes=0,
+                )
+            )
+    log(f"   ↳ RSS: {len(items)} مطلب خام")
+    return items
+
+
+def collect_external_items() -> list[dict[str, Any]]:
+    """همهٔ منابع خارجی را می‌گیرد، تکرارها را حذف و بر اساس امتیاز مرتب می‌کند."""
+    items: list[dict[str, Any]] = []
+    if ENABLE_REDDIT:
+        items += fetch_reddit()
+    if ENABLE_HN:
+        items += fetch_hn()
+    if ENABLE_RSS:
+        items += fetch_rss()
+
+    unique: list[dict[str, Any]] = []
+    seen_seeds: set[str] = set()
+    for item in items:
+        seed = str(item.get("external_id") or item.get("url") or "")
+        if not seed or seed in seen_seeds:
+            continue
+        seen_seeds.add(seed)
+        title = str(item.get("title") or "")
+        if not title or len(title) + len(str(item.get("text") or "")) < EXTERNAL_MIN_CHARS:
+            continue
+        unique.append(item)
+    # پرلایک‌ترها اول (به‌عنوان معیار کیفیت خام)؛ منابع بدون لایک آخر
+    unique.sort(key=lambda entry: entry.get("likes", 0), reverse=True)
+    return unique
+
+
+async def run_external(runner: Runner) -> None:
+    """منابع خارجی را بررسی می‌کند؛ سهمیهٔ Gemini برای آن محدود است."""
+    if runner.should_stop():
+        return
+    log("🌐 جمع‌آوری از منابع خارجی (Reddit / Hacker News / RSS)…")
+    items = collect_external_items()
+    if not items:
+        log("ℹ️ این بار مطلب خارجی به دست نرسید.")
+        return
+
+    # اگر X هیچ بررسی‌ای نکرده باشد، خارجی کل سهمیه را پر می‌کند؛ وگرنه سهمیهٔ خودش
+    budget = EXTERNAL_REVIEWS if runner.reviews else MAX_REVIEWS_PER_RUN
+    started_reviews = runner.reviews
+    done = 0
+    for item in items:
+        if runner.should_stop():
+            break
+        if runner.reviews - started_reviews >= budget:
+            break
+        before = runner.reviews
+        await runner.handle_external(item)
+        if runner.reviews > before:
+            done += 1
+        await asyncio.sleep(0.5)
+    log(f"   ↳ {len(items)} مطلب خارجی، {done} مورد بررسی شد.")
 
 
 # --------------------------------------------------------------------------- #
@@ -966,7 +1597,8 @@ class Runner:
     def __init__(self, client: "Client", dry_run: bool = False) -> None:
         self.client = client
         self.dry_run = dry_run
-        self.seen_ids = load_seen_ids()
+        self.state = load_state()
+        self.seen_ids = self.state["ids"]
         self.seen = set(self.seen_ids)
         self.state_changed = False
         self.published = 0
@@ -977,6 +1609,27 @@ class Runner:
         self.candidates: list[dict[str, Any]] = []
         self.pending_ids: set[str] = set()
         self.pending_fps: set[str] = set()
+        # از بازخورد بازدید پست‌های قبلی تنظیم می‌شود (apply_insights)
+        self.min_score = MIN_SCORE
+        self.demoted: set[str] = set()
+        self.themes = [
+            str(item.get("theme", "")).strip()
+            for item in self.state.get("posts", [])
+            if item.get("theme")
+        ]
+
+    def apply_insights(self) -> None:
+        """آستانهٔ امتیاز و کوئری‌ها را بر اساس بازدید واقعی پست‌های گذشته تنظیم می‌کند."""
+        posts = self.state.get("posts", [])
+        self.min_score, reason = dynamic_min_score(posts)
+        log(f"🎚 آستانهٔ امتیاز این اجرا: {self.min_score} ({reason})")
+        self.demoted = demoted_queries(posts)
+        if self.demoted:
+            sample = next(iter(self.demoted))
+            log(
+                f"🔻 {len(self.demoted)} کوئری کم‌بازدید موقتاً کنار رفت "
+                f"(مثلاً «{sample[:70]}…»)"
+            )
 
     def mark_seen(self, tweets: list[Any]) -> None:
         for tweet in tweets:
@@ -993,6 +1646,121 @@ class Runner:
                 self.seen_ids.append(fingerprint)
                 self.seen.add(fingerprint)
                 self.state_changed = True
+
+    def mark_ids(self, ids: list[str]) -> None:
+        """شناسه‌های دلخواه (مثلاً لینک مطلب خارجی) را در وضعیت ثبت می‌کند."""
+        for value in ids:
+            if value and value not in self.seen:
+                self.seen_ids.append(value)
+                self.seen.add(value)
+                self.state_changed = True
+
+    async def handle_external(self, item: dict[str, Any]) -> bool:
+        """بررسی و کاندیداکردن یک مطلب خارج از X (Reddit/HN/RSS)."""
+        if self.should_stop():
+            return False
+
+        seed = str(item.get("external_id") or item.get("url") or "").strip()
+        if not seed:
+            return False
+        fp = "ext:" + hashlib.sha1(seed.encode("utf-8")).hexdigest()[:24]
+        if fp in self.seen or fp in self.pending_ids:
+            return False
+
+        title = str(item.get("title") or "").strip()
+        extra = str(item.get("text") or "").strip()
+        body = clean_tweet_text(f"{title}\n\n{extra}".strip())
+        if not body:
+            return False
+
+        blocked = has_blocked_keyword(body)
+        if blocked:
+            log(f"🚫 رد خارجی (لایه ۱: «{blocked}»): {seed}")
+            self.mark_ids([fp])
+            return False
+
+        photos: list[tuple[bytes, str]] = []
+        image = str(item.get("image") or "")
+        if image and MAX_PHOTOS_PER_POST:
+            photos = download_photos([image])[:MAX_PHOTOS_PER_POST]
+
+        min_chars = EXTERNAL_MIN_CHARS
+        if len(body) < min_chars:
+            log(f"⏭️ مطلب خارجی خیلی کوتاه ({len(body)} کاراکتر): {seed}")
+            self.mark_ids([fp])
+            return False
+
+        if not GEMINI_API_KEY:
+            if not ALLOW_WITHOUT_AI:
+                log("⛔ GEMINI_API_KEY تنظیم نشده؛ بررسی هوشمند مطالب خارجی غیرممکن است.")
+                return False
+            review = {
+                "status": "approved",
+                "text": body,
+                "reason": "بدون هوش مصنوعی (فقط فیلتر کلمات)",
+                "score": 100,
+                "credibility": 80,
+                "theme": "",
+            }
+        else:
+            self.reviews += 1
+            review = review_with_gemini(body, photos, False)
+
+        if review["status"] == "error":
+            log(f"⚠️ بررسی مطلب خارجی ناموفق ({review['reason']}); دفعهٔ بعد دوباره: {seed}")
+            return False  # عمدتاً marked نمی‌شود تا در اجرای بعدی دوباره بررسی شود
+        if review["status"] == "rejected":
+            log(f"🚫 سردبیر مطلب خارجی را رد کرد ({review.get('score', 0)}): {seed}")
+            self.mark_ids([fp])
+            return False
+
+        score = _as_int(review.get("score"), 0)
+        if score < self.min_score:
+            log(f"⬇️ امتیاز {score} زیر حد نصاب ({self.min_score}) رد شد (خارجی): {seed}")
+            self.mark_ids([fp])
+            return False
+
+        final_body = review["text"]
+        if not final_body:
+            return False
+        theme = str(review.get("theme", "") or "").strip()
+        previous_theme = self.is_same_theme(theme)
+        if previous_theme:
+            log(f"♻️ تکرار معنایی خارجی («{theme}» شبیه «{previous_theme}»): {seed}")
+            self.mark_ids([fp])
+            return False
+
+        source_url = str(item.get("url") or "").strip()
+        source_line = f"منبع: {source_url}" if source_url else f"منبع: {item.get('source', '')}"
+        final_text = f"{final_body}\n\n🔗 {source_line}"
+        if CHANNEL_FOOTER:
+            final_text = f"{final_text}{CHANNEL_FOOTER}".strip()
+
+        log(
+            f"🎯 کاندیدای خارجی (امتیاز {score} | {item.get('source', '')} | "
+            f"{item.get('likes', 0)} امتیاز): {seed} — {review['reason']}"
+        )
+        self.pending_ids.add(fp)
+        self.add_candidate(
+            {
+                "score": score,
+                "credibility": _as_int(review.get("credibility"), 0),
+                "likes": _as_int(item.get("likes"), 0),
+                "thread": [],
+                "body": body,
+                "final_body": final_body,
+                "final_text": final_text,
+                "source_line": source_line,
+                "photos": photos,
+                "root_id": seed,
+                "source": str(item.get("source", "خارجی")),
+                "query": "",
+                "theme": theme,
+                "external_fp": fp,
+                "reason": review["reason"],
+            }
+        )
+        return True
 
     def is_duplicate(self, root_id: str, *texts: str) -> bool:
         """هم در وضعیت ذخیره‌شده، هم در کاندیداهای همین اجرا بررسی می‌شود."""
@@ -1025,7 +1793,9 @@ class Runner:
             return True
         return False
 
-    async def handle_tweet(self, tweet: Any, min_likes: int, source: str) -> bool:
+    async def handle_tweet(
+        self, tweet: Any, min_likes: int, source: str, query: str = ""
+    ) -> bool:
         if self.should_stop():
             return False
         root_id = tweet_id(tweet)
@@ -1114,6 +1884,7 @@ class Runner:
                 "reason": "بدون هوش مصنوعی (فقط فیلتر کلمات)",
                 "score": 100,
                 "credibility": 100,
+                "theme": "",
             }
         else:
             self.reviews += 1
@@ -1127,8 +1898,10 @@ class Runner:
             return False
 
         score = _as_int(review.get("score"), 0)
-        if score < MIN_SCORE:
-            log(f"⬇️ امتیاز جذابیت {score} زیر حد نصاب ({MIN_SCORE}) رد شد: {root_id}")
+        if score < self.min_score:
+            log(
+                f"⬇️ امتیاز جذابیت {score} زیر حد نصاب ({self.min_score}) رد شد: {root_id}"
+            )
             self.mark_seen(thread)
             self.mark_text(body)
             return False
@@ -1141,14 +1914,26 @@ class Runner:
             self.mark_seen(thread)
             self.mark_text(body)
             return False
+
+        # تشخیص تکرار معنایی: همان داستان با متن یا بازنویسی متفاوت
+        theme = str(review.get("theme", "") or "").strip()
+        previous_theme = self.is_same_theme(theme)
+        if previous_theme:
+            log(f"♻️ تکرار معنایی («{theme}» شبیه «{previous_theme}»): {root_id}")
+            self.mark_seen(thread)
+            self.mark_text(body)
+            return False
+
         if is_thread:
             final_text = f"🧵 رشته‌توییت:\n\n{final_body}"
         else:
             final_text = final_body
-        if CHANNEL_FOOTER:
-            final_text = f"{final_text}{CHANNEL_FOOTER}".strip()
 
         source_line = f"منبع: https://x.com/i/status/{root_id}"
+        # خط منبع همیشه به متن انتشار می‌افتد (حق نشر + اعتبار کانال)
+        final_text = f"{final_text}\n\n🔗 {source_line}"
+        if CHANNEL_FOOTER:
+            final_text = f"{final_text}{CHANNEL_FOOTER}".strip()
 
         # به‌جای انتشار فوری، کاندیدا ذخیره می‌شود تا در پایان اجرا، بهترین امتیاز انتخاب شود
         log(
@@ -1158,6 +1943,7 @@ class Runner:
         self.add_candidate(
             {
                 "score": score,
+                "credibility": _as_int(review.get("credibility"), 0),
                 "likes": likes,
                 "thread": thread,
                 "body": body,
@@ -1167,6 +1953,8 @@ class Runner:
                 "photos": photos,
                 "root_id": root_id,
                 "source": source,
+                "query": query,
+                "theme": theme,
                 "reason": review["reason"],
             }
         )
@@ -1174,6 +1962,10 @@ class Runner:
 
     def add_candidate(self, candidate: dict[str, Any]) -> None:
         self.candidates.append(candidate)
+        # موضوع این کاندیدا هم به فهرست تکرار معنایی اضافه می‌شود
+        theme = str(candidate.get("theme", "")).strip()
+        if theme and theme not in self.themes:
+            self.themes.append(theme)
         # فقط بهترین‌ها نگه داشته می‌شوند تا حافظه (عکس‌ها) شلوغ نشود.
         # کاندیداهای حذف‌شده «seen» نمی‌شوند تا در اجرای بعدی دوباره بررسی و منتشر شوند.
         self.candidates.sort(key=lambda item: item["score"], reverse=True)
@@ -1219,10 +2011,13 @@ class Runner:
                 )
                 self.mark_seen(chosen["thread"])
                 self.mark_text(chosen["body"], chosen["final_body"])
+                if chosen.get("external_fp"):
+                    self.mark_ids([chosen["external_fp"]])
                 self.published += 1
                 continue
 
-            if await publish(chosen["final_text"], chosen["photos"]):
+            ok, message_id = await publish(chosen["final_text"], chosen["photos"])
+            if ok:
                 log(
                     f"✅ منتشر شد (امتیاز {chosen['score']} | «{chosen['source']}» | "
                     f"{chosen['likes']} لایک | {len(chosen['photos'])} عکس | {chosen['reason']}): "
@@ -1230,6 +2025,9 @@ class Runner:
                 )
                 self.mark_seen(chosen["thread"])
                 self.mark_text(chosen["body"], chosen["final_body"])
+                if chosen.get("external_fp"):
+                    self.mark_ids([chosen["external_fp"]])
+                self.record_post(chosen, message_id)
                 self.published += 1
                 self.save_state()  # حتی اگر اجرا نیمه‌کاره بماند، وضعیت از دست نرود
                 await asyncio.sleep(3)
@@ -1238,13 +2036,55 @@ class Runner:
 
     def save_state(self) -> None:
         if self.state_changed and not self.dry_run:
-            save_seen_ids(self.seen_ids)
+            save_state_file(self.state)
+            self.state_changed = False
+
+    def is_same_theme(self, theme: str) -> str | None:
+        """اگر همین موضوع/خط داستان قبلاً منتشر یا کاندیدا شده باشد، آن را برمی‌گرداند."""
+        if not theme:
+            return None
+        for previous in self.themes:
+            if themes_similar(theme, previous):
+                return previous
+        return None
+
+    def record_post(self, chosen: dict[str, Any], message_id: str) -> None:
+        """پست منتشرشده را برای بازخورد بازدید و پایش خاموشی ثبت می‌کند."""
+        post: dict[str, Any] = {
+            "id": str(message_id or ""),
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "score": _as_int(chosen.get("score"), 0),
+            "credibility": _as_int(chosen.get("credibility"), 0),
+            "source": str(chosen.get("source", "")),
+            "query": str(chosen.get("query", "")),
+            "theme": str(chosen.get("theme", "")),
+            "tweet": str(chosen.get("root_id", "")),
+            "views": 0,
+            "views_prev": 0,
+            "views_checked": "",
+        }
+        if post["id"]:
+            self.state["posts"].append(post)
+            if post["theme"]:
+                self.themes.append(post["theme"])
+        self.state["streak"] = 0
+        self.state["last_alert_streak"] = 0
+        self.state_changed = True
 
 
 async def run_search(runner: Runner) -> None:
     since = (datetime.now(timezone.utc) - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
     hour = int(time.time() // 3600)
     queries = rotate_queries(load_search_queries(), hour)
+    # کوئری‌هایی که بر اساس بازدید واقعی پست‌های قبلی کم‌بازدید شناخته شده‌اند کنار می‌روند
+    if runner.demoted:
+        kept = [item for item in queries if item["query"] not in runner.demoted]
+        if len(kept) >= 4:
+            if len(kept) != len(queries):
+                log(f"🔻 {len(queries) - len(kept)} کوئری کم‌بازدید از این اجرا حذف شد.")
+            queries = kept
+        else:
+            log("ℹ️ حذف کوئری‌های کم‌بازدید صرف‌نظر شد (تعداد کوئری کم می‌شد).")
     if queries:
         # چرخش ساعتی شروع کوئری‌ها تا با MAX_POSTS_PER_RUN=1 همیشه فقط موضوع اول بررسی نشود
         log(f"🎲 شروع جستجو از کوئری {hour % len(queries) + 1} از {len(queries)} (چرخش ساعتی)")
@@ -1279,7 +2119,9 @@ async def run_search(runner: Runner) -> None:
         for tweet in tweets:
             if runner.should_stop():
                 return
-            await runner.handle_tweet(tweet, config.get("min_likes", 0), "search")
+            await runner.handle_tweet(
+                tweet, config.get("min_likes", 0), "search", query=str(config.get("query", ""))
+            )
         # فاصله کوتاه بین کوئری‌ها برای کاهش ریسک محدودیت نرخ X
         await asyncio.sleep(1.5)
 
@@ -1328,11 +2170,26 @@ async def run_once(dry_run: bool) -> int:
     except Exception as exc:
         log(f"⚠️ بررسی اولیه اکانت X ناموفق بود ({exc})؛ ادامه می‌دهم.")
 
+    # خواندن بازدید پست‌های قبلی قبل از ساخت Runner تا زمان اجرا تلف نشود
+    if not dry_run:
+        state = load_state()
+        if refresh_views(state):
+            save_state_file(state)
+
     runner = Runner(client, dry_run=dry_run)
+    if not dry_run:
+        check_watchdog(runner)
+    # آستانهٔ امتیاز و کوئری‌ها بر اساس بازخورد بازدید تنظیم می‌شوند
+    runner.apply_insights()
+
     if TARGET_ACCOUNTS:
         await run_accounts(runner)
     else:
         await run_search(runner)
+
+    # منابع رایگان خارج از X (Reddit / Hacker News / RSS) اگر هنوز ظرفیت بررسی مانده باشد
+    if ENABLE_EXTERNAL and EXTERNAL_REVIEWS:
+        await run_external(runner)
 
     await runner.publish_best()
     runner.save_state()
@@ -1348,6 +2205,7 @@ async def run_once(dry_run: bool) -> int:
 # Offline selftest
 # --------------------------------------------------------------------------- #
 def selftest() -> int:
+    global STATE_FILE
     failures = 0
 
     def check(name: str, condition: bool) -> None:
@@ -1394,6 +2252,10 @@ def selftest() -> int:
     runner.candidates = []
     runner.pending_ids = set()
     runner.pending_fps = set()
+    runner.themes = []
+    runner.min_score = MIN_SCORE
+    runner.demoted = set()
+    runner.state = {"ids": [], "posts": [], "streak": 0, "last_alert_streak": 0}
 
     runner.pending_ids.add("123")
     check("تکرار در کاندیداهای همین اجرا", runner.is_duplicate("123"))
@@ -1416,6 +2278,127 @@ def selftest() -> int:
     runner.candidates.sort(key=lambda item: (item["score"], item["likes"]), reverse=True)
     check("رتبه‌بندی کاندیداها", [item["score"] for item in runner.candidates] == [91, 80, 72])
     check("کاندیدای قوی should_stop", runner.should_stop())  # 91 >= STRONG_SCORE
+
+    # --- تکرار معنایی ---
+    check(
+        "موضوع یکسان شبیه است",
+        themes_similar("رباتی که گربه‌ها را می‌شناسد", "ربات شناسایی گربه‌ها"),
+    )
+    check(
+        "موضوع متفاوت شبیه نیست",
+        not themes_similar("رباتی که گربه‌ها را می‌شناسد", "تاریخچهٔ چای در ایران"),
+    )
+    check("موضوع خیلی کوتاه شبیه نیست", not themes_similar("ربات", "ربات"))
+    check(
+        "عبارت کلی موضوع تکراری نمی‌سازد",
+        not themes_similar("هوش مصنوعی", "هوش مصنوعی"),
+    )
+
+    # --- پاسخ JSON سردبیر ---
+    approved = parse_review(
+        '```json\n{"approved": true, "score": 88, "credibility": 70, '
+        '"reason": "جذاب", "theme": "ربات و گربه", "persian_text": "سلام"}\n```'
+    )
+    check(
+        "پارس پاسخ تأییدشده",
+        bool(approved) and approved["status"] == "approved" and approved["theme"] == "ربات و گربه",
+    )
+    rejected = parse_review('{"approved": false, "score": 20, "reason": "خبر"}')
+    check(
+        "پارس پاسخ ردشده",
+        bool(rejected) and rejected["status"] == "rejected" and rejected["reason"] == "خبر",
+    )
+    check("پاسخ بی‌معنی", parse_review("چیزی نیست") is None)
+    check("تأیید بدون متن فارسی", parse_review('{"approved": true, "score": 90}') is None)
+    check("پاسخ JSON خراب", parse_review('{"approved": tru') is None)
+
+    # --- بازدید پست‌ها ---
+    demo_html = (
+        '<div class="etme_widget_message_wrap js-widget_message_wrap" id="290">'
+        '<span class="views" data-count="1250"></span></div>'
+        '<div class="etme_widget_message_wrap js-widget_message_wrap" id="289">'
+        '<span class="views" data-count="80"></span></div>'
+    )
+    views = parse_channel_views(demo_html)
+    check("خواندن بازدید از صفحهٔ کانال", views.get("290") == 1250 and views.get("289") == 80)
+
+    # --- تنظیم آستانه بر اساس بازدید واقعی ---
+    check("آستانه با داده کم تغییر نمی‌کند", dynamic_min_score([{"score": 90, "views": 100}])[0] == MIN_SCORE)
+    poor = [{"score": 90, "views": 100} for _ in range(8)]
+    check("آستانه با بازدید ضعیف بالا می‌رود", dynamic_min_score(poor)[0] == MIN_SCORE + 5)
+    healthy = [{"score": 88, "views": 5000}] + [
+        {"score": 72, "views": value} for value in (3800, 4000, 3900, 3850, 3950, 3750)
+    ] + [{"score": 87, "views": 4500}]
+    check("آستانه با عملکرد خوب پایین می‌آید", dynamic_min_score(healthy)[0] == MIN_SCORE - 5)
+
+    # --- حذف کوئری کم‌بازدید ---
+    query_posts = []
+    for _ in range(4):
+        query_posts.append({"query": "قوی", "views": 5000})
+        query_posts.append({"query": "قوی۲", "views": 4800})
+        query_posts.append({"query": "قوی۳", "views": 4600})
+        query_posts.append({"query": "متوسط", "views": 4000})
+        query_posts.append({"query": "ضعیف", "views": 100})
+    check("حذف کوئری کم‌بازدید", demoted_queries(query_posts) == {"ضعیف"})
+    check(
+        "حذف همهٔ کوئری‌ها انجام نمی‌شود",
+        demoted_queries([{"query": "یک", "views": 9000}, {"query": "دو", "views": 10}]) == set(),
+    )
+
+    # --- وضعیت نسخهٔ ۲ ---
+    original_state_path = STATE_FILE
+    with tempfile.TemporaryDirectory() as tmp:
+        STATE_FILE = Path(tmp) / "sent_tweets.json"
+        STATE_FILE.write_text('["1", "2"]', encoding="utf-8")
+        legacy = load_state()
+        check("سازگاری وضعیت قدیمی", legacy["ids"] == ["1", "2"] and legacy["posts"] == [])
+        STATE_FILE.write_text(
+            json.dumps(
+                {
+                    "ids": ["3"],
+                    "posts": [{"id": "9", "score": 80}, "خراب"],
+                    "streak": 2,
+                    "last_alert_streak": 1,
+                }
+            ),
+            encoding="utf-8",
+        )
+        v2 = load_state()
+        check(
+            "خواندن وضعیت نسخه ۲",
+            v2["ids"] == ["3"] and len(v2["posts"]) == 1 and v2["streak"] == 2,
+        )
+        save_state_file(v2)
+        check("ذخیره و خواندن دوباره", load_state()["posts"][0]["id"] == "9")
+        # رگرسیون: ذخیره نباید لیست‌ها را جایگزین کند، وگرنه مرجع Runner
+        # (seen_ids/posts) کهنه می‌شود و شناسه‌های جدید گم می‌شوند.
+        keep_ids, keep_posts = v2["ids"], v2["posts"]
+        save_state_file(v2)
+        check("حفظ مرجع لیست‌ها هنگام ذخیره", v2["ids"] is keep_ids and v2["posts"] is keep_posts)
+        v2["ids"].append("777")
+        save_state_file(v2)
+        check("شناسهٔ افزوده‌شده پس از ذخیره باقی می‌ماند", "777" in load_state()["ids"])
+    STATE_FILE = original_state_path
+
+    # --- ثبت پست و پایش خاموشی ---
+    runner.state = {"ids": [], "posts": [], "streak": 5, "last_alert_streak": 5}
+    runner.dry_run = True  # برای اینکه save_state فایل واقعی را دست نزند
+    runner.record_post(
+        {
+            "score": 90,
+            "credibility": 80,
+            "source": "search",
+            "query": "q",
+            "theme": "ربات و گربه",
+            "root_id": "1",
+        },
+        "185",
+    )
+    check(
+        "ثبت پست و صفرشدن شمارنده",
+        runner.state["streak"] == 0 and runner.state["posts"][0]["id"] == "185",
+    )
+    check("موضوع پست در فهرست تکرار", bool(runner.is_same_theme("ربات شناسایی گربه‌ها")))
 
     print("—" * 20)
     print("همه تست‌ها موفق بود." if failures == 0 else f"{failures} تست ناموفق.")
