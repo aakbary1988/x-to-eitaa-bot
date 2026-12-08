@@ -1437,7 +1437,7 @@ def collect_external_items() -> list[dict[str, Any]]:
 
 async def run_external(runner: Runner) -> None:
     """منابع خارجی را بررسی می‌کند؛ سهمیهٔ Gemini برای آن محدود است."""
-    if runner.should_stop():
+    if runner.should_stop(external=True):
         return
     log("🌐 جمع‌آوری از منابع خارجی (Reddit / Hacker News / RSS)…")
     items = collect_external_items()
@@ -1446,17 +1446,17 @@ async def run_external(runner: Runner) -> None:
         return
 
     # اگر X هیچ بررسی‌ای نکرده باشد، خارجی کل سهمیه را پر می‌کند؛ وگرنه سهمیهٔ خودش
-    budget = EXTERNAL_REVIEWS if runner.reviews else MAX_REVIEWS_PER_RUN
-    started_reviews = runner.reviews
+    budget = MAX_REVIEWS_PER_RUN if runner.x_reviews == 0 else EXTERNAL_REVIEWS
+    started_reviews = runner.external_reviews
     done = 0
     for item in items:
-        if runner.should_stop():
+        if runner.should_stop(external=True):
             break
-        if runner.reviews - started_reviews >= budget:
+        if runner.external_reviews - started_reviews >= budget:
             break
-        before = runner.reviews
+        before = runner.external_reviews
         await runner.handle_external(item)
-        if runner.reviews > before:
+        if runner.external_reviews > before:
             done += 1
         await asyncio.sleep(0.5)
     log(f"   ↳ {len(items)} مطلب خارجی، {done} مورد بررسی شد.")
@@ -1604,7 +1604,7 @@ class Runner:
         self.published = 0
         self.reviews = 0
         self.started_at = time.monotonic()
-        self._stop_logged = False
+        self._stop_logged: set[str] = set()
         # کاندیداهای همین اجرا (برای انتخاب بهترین امتیاز در پایان)
         self.candidates: list[dict[str, Any]] = []
         self.pending_ids: set[str] = set()
@@ -1612,6 +1612,9 @@ class Runner:
         # از بازخورد بازدید پست‌های قبلی تنظیم می‌شود (apply_insights)
         self.min_score = MIN_SCORE
         self.demoted: set[str] = set()
+        # شمارنده‌های جداگانه تا سهم منابع خارجی با مصرف X قاطی نشود
+        self.x_reviews = 0
+        self.external_reviews = 0
         self.themes = [
             str(item.get("theme", "")).strip()
             for item in self.state.get("posts", [])
@@ -1657,7 +1660,7 @@ class Runner:
 
     async def handle_external(self, item: dict[str, Any]) -> bool:
         """بررسی و کاندیداکردن یک مطلب خارج از X (Reddit/HN/RSS)."""
-        if self.should_stop():
+        if self.should_stop(external=True):
             return False
 
         seed = str(item.get("external_id") or item.get("url") or "").strip()
@@ -1704,6 +1707,7 @@ class Runner:
             }
         else:
             self.reviews += 1
+            self.external_reviews += 1
             review = review_with_gemini(body, photos, False)
 
         if review["status"] == "error":
@@ -1772,26 +1776,42 @@ class Runner:
                 return True
         return False
 
-    def should_stop(self) -> bool:
+    def should_stop(self, external: bool = False) -> bool:
+        """توقف کل اجرا، یا فقط برای منابع خارجی (external=True).
+
+        سهم منابع خارجی از بودجهٔ X جدا نگه داشته می‌شود تا وقتی X تمام
+        سهمیهٔ بررسی را مصرف کرد، Reddit/HN/RSS اصلاً اجرا نشوند.
+        """
         if self.published >= MAX_POSTS_PER_RUN:
             return True
         # اگر کاندیدای قوی داریم، لازم نیست بقیهٔ کوئری‌ها هم بررسی شوند
         if self.candidates and self.candidates[0]["score"] >= STRONG_SCORE:
-            if not self._stop_logged:
-                log(f"🏆 کاندیدای قوی (امتیاز {self.candidates[0]['score']} ≥ {STRONG_SCORE}) پیدا شد.")
-                self._stop_logged = True
+            self._log_stop(f"🏆 کاندیدای قوی (امتیاز {self.candidates[0]['score']} ≥ {STRONG_SCORE}) پیدا شد.")
             return True
+
         reason = ""
-        if self.reviews >= MAX_REVIEWS_PER_RUN:
-            reason = f"⏱️ سقف بررسی هوشمند این اجرا ({MAX_REVIEWS_PER_RUN}) پر شد."
-        elif time.monotonic() - self.started_at > MAX_RUN_SECONDS:
+        if external:
+            # اگر X هیچ بررسی‌ای نکرده باشد، خارجی کل بودجه را می‌گیرد؛ وگرنه سهم خودش
+            limit = MAX_REVIEWS_PER_RUN if self.x_reviews == 0 else EXTERNAL_REVIEWS
+            if limit <= 0:
+                reason = "⏱️ منابع خارجی غیرفعال‌اند (EXTERNAL_REVIEWS=0)."
+            elif self.external_reviews >= limit:
+                reason = f"⏱️ سهم منابع خارجی این اجرا ({limit} بررسی) پر شد."
+        elif self.x_reviews >= MAX_REVIEWS_PER_RUN:
+            reason = f"⏱️ سقف بررسی هوشمند X در این اجرا ({MAX_REVIEWS_PER_RUN}) پر شد."
+
+        if not reason and time.monotonic() - self.started_at > MAX_RUN_SECONDS:
             reason = f"⏱️ سقف زمان اجرا ({MAX_RUN_SECONDS} ثانیه) پر شد."
+
         if reason:
-            if not self._stop_logged:
-                log(reason)
-                self._stop_logged = True
+            self._log_stop(reason)
             return True
         return False
+
+    def _log_stop(self, reason: str) -> None:
+        if reason not in self._stop_logged:
+            log(reason)
+            self._stop_logged.add(reason)
 
     async def handle_tweet(
         self, tweet: Any, min_likes: int, source: str, query: str = ""
@@ -1888,6 +1908,7 @@ class Runner:
             }
         else:
             self.reviews += 1
+            self.x_reviews += 1
             review = review_with_gemini(body, photos, is_thread)
         if review["status"] == "error":
             log(f"⚠️ بررسی هوشمند ناموفق ({review['reason']}); این پست دوباره بررسی می‌شود: {root_id}")
@@ -2247,8 +2268,10 @@ def selftest() -> int:
     runner.state_changed = False
     runner.published = 0
     runner.reviews = 0
+    runner.x_reviews = 0
+    runner.external_reviews = 0
     runner.started_at = time.monotonic()
-    runner._stop_logged = False
+    runner._stop_logged = set()
     runner.candidates = []
     runner.pending_ids = set()
     runner.pending_fps = set()
@@ -2278,6 +2301,39 @@ def selftest() -> int:
     runner.candidates.sort(key=lambda item: (item["score"], item["likes"]), reverse=True)
     check("رتبه‌بندی کاندیداها", [item["score"] for item in runner.candidates] == [91, 80, 72])
     check("کاندیدای قوی should_stop", runner.should_stop())  # 91 >= STRONG_SCORE
+
+    # --- سهم منابع خارجی از بودجهٔ بررسی ---
+    runner.candidates = []
+    runner.published = 0
+    runner.x_reviews = MAX_REVIEWS_PER_RUN
+    runner.external_reviews = 0
+    check(
+        "X سهمیه‌اش را پر کرد؛ خارجی متوقف می‌شود",
+        runner.should_stop(),
+    )
+    check(
+        "سهم منابع خارجی با مصرف X قطع نمی‌شود",
+        not runner.should_stop(external=True),
+    )
+    runner.external_reviews = EXTERNAL_REVIEWS
+    check(
+        "سهم منابع خارجی تمام شد",
+        runner.should_stop(external=True),
+    )
+    runner.x_reviews = 0
+    runner.external_reviews = MAX_REVIEWS_PER_RUN - 1
+    check(
+        "X خشک بود؛ خارجی کل بودجه را می‌گیرد",
+        not runner.should_stop(external=True),
+    )
+    runner.external_reviews = MAX_REVIEWS_PER_RUN
+    check(
+        "کل بودجه برای خارجی تمام شد",
+        runner.should_stop(external=True),
+    )
+    runner.x_reviews = 0
+    runner.external_reviews = 0
+    check("بدون محدودیت، اجرا ادامه دارد", not runner.should_stop(external=True))
 
     # --- تکرار معنایی ---
     check(
