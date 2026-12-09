@@ -1007,7 +1007,10 @@
     "ext:b495843547057e57ccc4472d",
     "h:24e74a33a1417d55",
     "h:c6e69a5f8c68f707",
-    "ext:92f2e7dedc2de2c1bda1d069"
+    "ext:92f2e7dedc2de2c1bda1d069",
+    "h:424cc37bb13b1879",
+    "h:820c38e655d9bd96",
+    "ext:7004a523f3ea946f53ba06ab"
   ],
   "posts": [
     {
@@ -1188,6 +1191,19 @@
       "query": "",
       "theme": "کشف ساختارهای جدید در لبه منظومه شمسی",
       "tweet": "rss:https://science.nasa.gov/science-research/heliophysics/nasas-imap-reveals-new-structures-at-solar-systems-edge/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186212680",
+      "ts": "2026-12-09T03:35:28+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "جمع‌آوری دی‌ان‌ای نهنگ با پهپاد",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/scientists-flew-a-drone-through-whale-blows-to-collect-the-creatures-snot-its-a-promising-new-way-to-sample-the-animals-dna-180989994/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
