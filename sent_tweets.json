@@ -1037,7 +1037,9 @@
     "h:bcc0f0636377ab27",
     "h:2f4c128de7bd9410",
     "ext:02905e88d2bc4c61fdb3ecb4",
-    "ext:25d842b23bd2609edf701004"
+    "ext:25d842b23bd2609edf701004",
+    "ext:6ad503cf487586455bc5e601",
+    "ext:539446ba4ceb7550b16c9d52"
   ],
   "posts": [
     {
@@ -1301,6 +1303,6 @@
       "views_checked": ""
     }
   ],
-  "streak": 2,
+  "streak": 3,
   "last_alert_streak": 0
 }
