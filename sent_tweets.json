@@ -1074,7 +1074,12 @@
     "ext:ddabe491ea23479d08ab91ea",
     "h:9cd21196d7b1b265",
     "h:2271d5400f917739",
-    "ext:802be1c48a7b659c90ce4b8c"
+    "ext:802be1c48a7b659c90ce4b8c",
+    "ext:85672e44cc33a5c89b570de7",
+    "ext:628900b88e2459c369137686",
+    "h:8a180a268840e6cb",
+    "h:6d617ddb77928b82",
+    "ext:0174836d48448a59512a963a"
   ],
   "posts": [
     {
@@ -1385,6 +1390,19 @@
       "query": "",
       "theme": "نشت نام فایل‌ها به لینکدین",
       "tweet": "hn:50828924",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186365375",
+      "ts": "2026-12-09T23:34:27+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "نزدیک‌ترین جفت سیاهچاله جهان",
+      "tweet": "rss:https://science.nasa.gov/missions/chandra/nasas-chandra-confirms-record-breaking-black-hole-pair/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
