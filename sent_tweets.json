@@ -1041,7 +1041,13 @@
     "ext:6ad503cf487586455bc5e601",
     "ext:539446ba4ceb7550b16c9d52",
     "ext:1933d90beab41421a2196c9e",
-    "ext:54a39c7ab88c8302350951f1"
+    "ext:54a39c7ab88c8302350951f1",
+    "ext:3034d889e137740a9b7356d6",
+    "ext:aa1c5f76342c6799d1f7e3cb",
+    "ext:6d18f9a69ac67f893baa8ea6",
+    "h:322c1a3d05737d07",
+    "h:4c7b87d6c91c58b0",
+    "ext:14061760f5fbe7f8c36093a5"
   ],
   "posts": [
     {
@@ -1303,8 +1309,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186327230",
+      "ts": "2026-12-09T16:34:12+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "تشخیص چهره توسط زنبورهای کاغذی",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/these-paper-wasps-recognize-one-anothers-faces-in-a-way-thats-surprisingly-similar-to-how-humans-do-it-study-suggests-180990001/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 6,
+  "streak": 0,
   "last_alert_streak": 0
 }
