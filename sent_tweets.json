@@ -1010,7 +1010,11 @@
     "ext:92f2e7dedc2de2c1bda1d069",
     "h:424cc37bb13b1879",
     "h:820c38e655d9bd96",
-    "ext:7004a523f3ea946f53ba06ab"
+    "ext:7004a523f3ea946f53ba06ab",
+    "ext:abb371068f90fb7c003da3d9",
+    "h:f6149029b8e7c00d",
+    "h:f491655e54fe13ea",
+    "ext:d9e8fe43ecb4ef8265202f0b"
   ],
   "posts": [
     {
@@ -1204,6 +1208,19 @@
       "query": "",
       "theme": "جمع‌آوری دی‌ان‌ای نهنگ با پهپاد",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/scientists-flew-a-drone-through-whale-blows-to-collect-the-creatures-snot-its-a-promising-new-way-to-sample-the-animals-dna-180989994/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186216564",
+      "ts": "2026-12-09T04:35:58+00:00",
+      "score": 85,
+      "credibility": 85,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "انتقال والابی توسط انسان باستان",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/archaeologists-found-42000-year-old-wallaby-bones-on-a-remote-island-in-indonesia-could-humans-have-transported-the-marsupials-by-boat-180989998/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
