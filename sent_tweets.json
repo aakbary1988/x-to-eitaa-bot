@@ -992,7 +992,14 @@
     "2130454622334787994",
     "2130453903665721405",
     "h:83971188ab108888",
-    "h:1a7c7e7b3bf3b238"
+    "h:1a7c7e7b3bf3b238",
+    "ext:c47bc494ae5911e0e721c476",
+    "ext:f5405f6bab5ecb2045a6e63f",
+    "ext:b4819aee73349905293be058",
+    "ext:e21e7cd992d278b1262d7081",
+    "h:343287aca8ea0243",
+    "h:fe1bc28defaf7929",
+    "ext:672ea11f2c38917c6285e6ad"
   ],
   "posts": [
     {
@@ -1147,6 +1154,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "حفظ باور در مسیر شکست",
       "tweet": "2130453903665721405",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186208014",
+      "ts": "2026-12-09T01:34:12+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "چرا تولید آنتی‌بیوتیک متوقف شد",
+      "tweet": "hn:50773150",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
