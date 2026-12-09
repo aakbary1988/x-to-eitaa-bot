@@ -1057,7 +1057,15 @@
     "ext:fa2cc3d354128d1dca8a46a6",
     "h:bbb27c42cf4d5783",
     "h:4b97219f0b14e0e0",
-    "ext:af02b0fea3ee95c1446097a0"
+    "ext:af02b0fea3ee95c1446097a0",
+    "ext:dc903e62677d954ad764c3f0",
+    "ext:a4aa80f6be921ae87c743496",
+    "ext:6d3150c7c5ceb9b4c21105d7",
+    "ext:f5533f036a2f0f2f8173c7d3",
+    "ext:7e2ecf20c6777d18b6209a1b",
+    "h:c537cc8ed7fa8919",
+    "h:52f3124fe44f386d",
+    "ext:4c468ea485fece6cedc72a13"
   ],
   "posts": [
     {
@@ -1342,6 +1350,19 @@
       "query": "",
       "theme": "تصویر مادون قرمز زمین از فضا",
       "tweet": "rss:https://science.nasa.gov/photojournal/nasas-europa-clipper-captures-earth-in-infrared-during-flyby/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186349750",
+      "ts": "2026-12-09T19:34:33+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "نمای شبانه جنوب شرق آسیا از فضا",
+      "tweet": "rss:https://www.nasa.gov/image-article/a-colorful-view-from-the-international-space-station/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
