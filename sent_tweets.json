@@ -1014,7 +1014,10 @@
     "ext:abb371068f90fb7c003da3d9",
     "h:f6149029b8e7c00d",
     "h:f491655e54fe13ea",
-    "ext:d9e8fe43ecb4ef8265202f0b"
+    "ext:d9e8fe43ecb4ef8265202f0b",
+    "h:24beac55583fc1cc",
+    "h:7c99d5a40b3e0d0d",
+    "ext:0a63cb4e3aef5c78489b7039"
   ],
   "posts": [
     {
@@ -1221,6 +1224,19 @@
       "query": "",
       "theme": "انتقال والابی توسط انسان باستان",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/archaeologists-found-42000-year-old-wallaby-bones-on-a-remote-island-in-indonesia-could-humans-have-transported-the-marsupials-by-boat-180989998/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186222860",
+      "ts": "2026-12-09T05:36:38+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "دویدن ماراتن در ایستگاه فضایی",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/an-astronaut-in-space-just-ran-an-earth-based-marathon-by-strapping-himself-to-a-treadmill-aboard-the-international-space-station-180989993/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
