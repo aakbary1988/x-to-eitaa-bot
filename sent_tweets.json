@@ -988,7 +988,11 @@
     "2130443089970176378",
     "2130443094155751624",
     "h:40ceef973063bb89",
-    "h:a7efd50966949c17"
+    "h:a7efd50966949c17",
+    "2130454622334787994",
+    "2130453903665721405",
+    "h:83971188ab108888",
+    "h:1a7c7e7b3bf3b238"
   ],
   "posts": [
     {
@@ -1130,6 +1134,19 @@
       "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
       "theme": "چرا افراد ADHD در پاسخ به سوالات ساده قفل می‌کنند",
       "tweet": "2130443069451284930",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186206802",
+      "ts": "2026-12-09T00:31:28+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "search",
+      "query": "lang:en min_faves:0 filter:safe (\"today I learned\" OR \"interesting fact\" OR \"nobody talks about\" OR \"you probably don't know\") -filter:replies -filter:retweets -politics -news -sports -weather",
+      "theme": "حفظ باور در مسیر شکست",
+      "tweet": "2130453903665721405",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
