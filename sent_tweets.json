@@ -1071,7 +1071,10 @@
     "ext:3f81f9a8df423f4946f8f57a",
     "ext:a333a847aaccadff69437bda",
     "ext:a1921fb5c896b21db3fa3414",
-    "ext:ddabe491ea23479d08ab91ea"
+    "ext:ddabe491ea23479d08ab91ea",
+    "h:9cd21196d7b1b265",
+    "h:2271d5400f917739",
+    "ext:802be1c48a7b659c90ce4b8c"
   ],
   "posts": [
     {
@@ -1372,8 +1375,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186362853",
+      "ts": "2026-12-09T22:31:43+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "نشت نام فایل‌ها به لینکدین",
+      "tweet": "hn:50828924",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 2,
+  "streak": 0,
   "last_alert_streak": 0
 }
