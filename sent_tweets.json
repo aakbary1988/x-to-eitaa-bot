@@ -1020,7 +1020,11 @@
     "ext:0a63cb4e3aef5c78489b7039",
     "h:24669655eb6f0cad",
     "h:08cfcb596f9c869c",
-    "ext:9d5fbe7569d0079a53925ec7"
+    "ext:9d5fbe7569d0079a53925ec7",
+    "ext:6c4cb29e7bf76c7b3c1ec60b",
+    "h:0516129143abe0fd",
+    "h:2d55c5d85813f13b",
+    "ext:da1e87d4c01af019d11cab24"
   ],
   "posts": [
     {
@@ -1253,6 +1257,19 @@
       "query": "",
       "theme": "کشف هزاران سیاره توسط گایا",
       "tweet": "rss:https://science.nasa.gov/image-article/apod-2026-december-9-gaia-discovers-thousands-of-potential-exoplanets/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186242699",
+      "ts": "2026-12-09T07:35:42+00:00",
+      "score": 80,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "شناسایی آتش‌سوزی‌های پنهان آمازون",
+      "tweet": "rss:https://science.nasa.gov/earth/earth-observatory/hunting-for-hidden-fires-in-the-amazon/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
