@@ -1017,7 +1017,10 @@
     "ext:d9e8fe43ecb4ef8265202f0b",
     "h:24beac55583fc1cc",
     "h:7c99d5a40b3e0d0d",
-    "ext:0a63cb4e3aef5c78489b7039"
+    "ext:0a63cb4e3aef5c78489b7039",
+    "h:24669655eb6f0cad",
+    "h:08cfcb596f9c869c",
+    "ext:9d5fbe7569d0079a53925ec7"
   ],
   "posts": [
     {
@@ -1237,6 +1240,19 @@
       "query": "",
       "theme": "دویدن ماراتن در ایستگاه فضایی",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/an-astronaut-in-space-just-ran-an-earth-based-marathon-by-strapping-himself-to-a-treadmill-aboard-the-international-space-station-180989993/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186231429",
+      "ts": "2026-12-09T06:36:25+00:00",
+      "score": 80,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "کشف هزاران سیاره توسط گایا",
+      "tweet": "rss:https://science.nasa.gov/image-article/apod-2026-december-9-gaia-discovers-thousands-of-potential-exoplanets/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
