@@ -999,7 +999,15 @@
     "ext:e21e7cd992d278b1262d7081",
     "h:343287aca8ea0243",
     "h:fe1bc28defaf7929",
-    "ext:672ea11f2c38917c6285e6ad"
+    "ext:672ea11f2c38917c6285e6ad",
+    "ext:b3c13d62f25fa7ace8139d94",
+    "ext:b8dadb3dc93f88c42a94ac19",
+    "ext:70c2d367da49d48e67bf99be",
+    "ext:6bd283d19eb1080b06559807",
+    "ext:b495843547057e57ccc4472d",
+    "h:24e74a33a1417d55",
+    "h:c6e69a5f8c68f707",
+    "ext:92f2e7dedc2de2c1bda1d069"
   ],
   "posts": [
     {
@@ -1167,6 +1175,19 @@
       "query": "",
       "theme": "چرا تولید آنتی‌بیوتیک متوقف شد",
       "tweet": "hn:50773150",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186209597",
+      "ts": "2026-12-09T02:37:57+00:00",
+      "score": 80,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "کشف ساختارهای جدید در لبه منظومه شمسی",
+      "tweet": "rss:https://science.nasa.gov/science-research/heliophysics/nasas-imap-reveals-new-structures-at-solar-systems-edge/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
