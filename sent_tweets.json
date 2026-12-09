@@ -1029,7 +1029,14 @@
     "ext:5660df8bc6edf480f2f97314",
     "ext:1207dae5f5540a043e6a5914",
     "ext:32464725be3e2b5bde3efdd6",
-    "ext:b2b1b8dd326ab14a9d3edae7"
+    "ext:b2b1b8dd326ab14a9d3edae7",
+    "ext:def3242e285ee9fc8849800a",
+    "ext:da9e12a4dffbbc1b1a4b082d",
+    "ext:1e2ac61d72cbe98f0ec3f63e",
+    "ext:5b96eee34ffe51fd10f2ebe4",
+    "h:bcc0f0636377ab27",
+    "h:2f4c128de7bd9410",
+    "ext:02905e88d2bc4c61fdb3ecb4"
   ],
   "posts": [
     {
@@ -1278,8 +1285,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186262981",
+      "ts": "2026-12-09T09:35:05+00:00",
+      "score": 78,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "کشف سنگ لاجورد در ژاپن",
+      "tweet": "hn:50782476",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
