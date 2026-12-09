@@ -1050,7 +1050,14 @@
     "ext:14061760f5fbe7f8c36093a5",
     "ext:15ffca0252c4fbceee949e82",
     "ext:86916f72984ea9b84bac2078",
-    "ext:67feaf022c096a5247691ccd"
+    "ext:67feaf022c096a5247691ccd",
+    "ext:022900511e0b3e6d7b31c990",
+    "ext:dd7c5dd5d0653deb32268dde",
+    "ext:b3d3ad7bed3e897359e298a0",
+    "ext:fa2cc3d354128d1dca8a46a6",
+    "h:bbb27c42cf4d5783",
+    "h:4b97219f0b14e0e0",
+    "ext:af02b0fea3ee95c1446097a0"
   ],
   "posts": [
     {
@@ -1325,8 +1332,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186342645",
+      "ts": "2026-12-09T18:37:41+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "تصویر مادون قرمز زمین از فضا",
+      "tweet": "rss:https://science.nasa.gov/photojournal/nasas-europa-clipper-captures-earth-in-infrared-during-flyby/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
