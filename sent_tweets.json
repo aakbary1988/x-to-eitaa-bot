@@ -1099,7 +1099,12 @@
     "h:dbac0e361084d922",
     "h:5eb3f45dca3ad19f",
     "ext:19301c2ee13a755994026aef",
-    "ext:f1a1d7d822f618e20891215c"
+    "ext:f1a1d7d822f618e20891215c",
+    "ext:3224c44e2b035da53e034ef0",
+    "ext:c05ae646121c7dd071448d6c",
+    "h:272f7c6c56f8c9e1",
+    "h:05712283e24175a0",
+    "ext:bc2fcf463548c5a5d63677d1"
   ],
   "posts": [
     {
@@ -1465,8 +1470,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186420101",
+      "ts": "2026-12-10T09:31:26+00:00",
+      "score": 78,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "کشف قدیمی‌ترین پرده گوش جانوران",
+      "tweet": "rss:https://www.smithsonianmag.com/smithsonian-institution/a-small-smushed-reptile-skull-from-more-than-270-million-years-ago-could-hold-the-earliest-evidence-of-an-eardrum-among-land-animals-180990013/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
