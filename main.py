@@ -1511,6 +1511,15 @@ def tweet_author_id(tweet: Any) -> str | None:
         return None
 
 
+def tweet_author_handle(tweet: Any) -> str:
+    """نام کاربری نویسندهٔ توییت (برای خط منبع پست ایتا). مثال: `@username`."""
+    user = safe_get(tweet, "user")
+    if user is None:
+        return ""
+    name = str(safe_get(user, "screen_name", "") or "").strip().lstrip("@")
+    return f"@{name}" if name else ""
+
+
 def tweet_id(tweet: Any) -> str:
     return str(safe_get(tweet, "id", "") or "")
 
@@ -1950,7 +1959,9 @@ class Runner:
         else:
             final_text = final_body
 
-        source_line = f"منبع: https://x.com/i/status/{root_id}"
+        # خط منبع: فقط نام کاربری نویسندهٔ توییت (بدون لینک)؛ اگر پیدا نشد، لینک توییت
+        author = tweet_author_handle(thread[0] if thread else tweet)
+        source_line = f"منبع: {author}" if author else f"منبع: https://x.com/i/status/{root_id}"
         # خط منبع همیشه به متن انتشار می‌افتد (حق نشر + اعتبار کانال)
         final_text = f"{final_text}\n\n🔗 {source_line}"
         if CHANNEL_FOOTER:
@@ -2236,6 +2247,30 @@ def selftest() -> int:
             failures += 1
 
     check("پاک‌سازی لینک t.co", clean_tweet_text("سلام https://t.co/abc") == "سلام")
+
+    # --- خط منبع: فقط نام کاربری نویسندهٔ توییت ---
+    class _AuthorUser:
+        screen_name = "AliAkbary3f"
+
+    class _AuthorTweet:
+        user = _AuthorUser()
+
+    class _AtUser:
+        screen_name = "@WithAt"
+
+    class _AtTweet:
+        user = _AtUser()
+
+    class _NoHandleUser:
+        pass
+
+    class _NoHandleTweet:
+        user = _NoHandleUser()
+
+    check("خط منبع = @نویسنده", tweet_author_handle(_AuthorTweet()) == "@AliAkbary3f")
+    check("خط منبع بدون @ اضافه", tweet_author_handle(_AtTweet()) == "@WithAt")
+    check("خط منبع بدون screen_name", tweet_author_handle(_NoHandleTweet()) == "")
+    check("خط منبع بدون شیء کاربر", tweet_author_handle(object()) == "")
     check("رد «جنگل» به خاطر «جنگ»", has_blocked_keyword("به جنگل رفتیم") is None)
     check("رد «ثبت» به خاطر «بت»", has_blocked_keyword("ثبت نام کنید") is None)
     check("تشخیص «جنگ»", has_blocked_keyword("جنگ شروع شد") == "جنگ")
