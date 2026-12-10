@@ -1087,7 +1087,12 @@
     "h:b7a9c29fb5cb2339",
     "h:1f1ba0d663def9b2",
     "ext:4852433f002977a0640fbad9",
-    "ext:3f99bde035b97ba68de5888e"
+    "ext:3f99bde035b97ba68de5888e",
+    "ext:b1c8dada74b0b4e3b162ab61",
+    "ext:6634a16981fb21fe352efff2",
+    "h:e0cce4d8a2efaf45",
+    "h:fce1ebc4a8abd5fe",
+    "ext:a9197f749ac444f52e5f9817"
   ],
   "posts": [
     {
@@ -1427,8 +1432,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186389443",
+      "ts": "2026-12-10T06:17:50+00:00",
+      "score": 80,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "تاثیر تصفیه هوا بر حضور دانش‌آموزان",
+      "tweet": "hn:50828982",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
