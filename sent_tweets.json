@@ -1136,7 +1136,10 @@
     "ext:09b75f050f604b7fe2cee86d",
     "ext:5f852290ef5c7e0de5a77010",
     "ext:fd047d515f92b9fe880958d6",
-    "ext:8b3faf0e1499dde548a22910"
+    "ext:8b3faf0e1499dde548a22910",
+    "h:9980295e0df589e3",
+    "h:4f4c621ba3ffcf89",
+    "ext:a9a44919cb1250c6b240b7b7"
   ],
   "posts": [
     {
@@ -1554,8 +1557,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186546893",
+      "ts": "2026-12-10T22:34:10+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "رستورانی با دستپخت مادربزرگ‌ها",
+      "tweet": "hn:50843600",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 4,
+  "streak": 0,
   "last_alert_streak": 0
 }
