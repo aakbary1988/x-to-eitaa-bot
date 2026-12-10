@@ -1083,7 +1083,10 @@
     "ext:9975ed4a4c4a0c03dd41bf50",
     "ext:c81942df4a736998bc653c27",
     "ext:293fcbcc60229d466da194fa",
-    "ext:43f5541c421a27cbcefae7e5"
+    "ext:43f5541c421a27cbcefae7e5",
+    "h:b7a9c29fb5cb2339",
+    "h:1f1ba0d663def9b2",
+    "ext:4852433f002977a0640fbad9"
   ],
   "posts": [
     {
@@ -1410,8 +1413,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186376647",
+      "ts": "2026-12-10T04:33:06+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "مدل هوش مصنوعی برای تحلیل مغز",
+      "tweet": "hn:50832741",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 4,
+  "streak": 0,
   "last_alert_streak": 0
 }
