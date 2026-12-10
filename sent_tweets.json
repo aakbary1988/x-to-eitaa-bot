@@ -1092,7 +1092,13 @@
     "ext:6634a16981fb21fe352efff2",
     "h:e0cce4d8a2efaf45",
     "h:fce1ebc4a8abd5fe",
-    "ext:a9197f749ac444f52e5f9817"
+    "ext:a9197f749ac444f52e5f9817",
+    "ext:c57336c5bbe19e21354f9d21",
+    "ext:ae88b1dce46c00b83f3060bb",
+    "ext:452830bc402f2e810d7128c1",
+    "h:dbac0e361084d922",
+    "h:5eb3f45dca3ad19f",
+    "ext:19301c2ee13a755994026aef"
   ],
   "posts": [
     {
@@ -1442,6 +1448,19 @@
       "query": "",
       "theme": "تاثیر تصفیه هوا بر حضور دانش‌آموزان",
       "tweet": "hn:50828982",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186400935",
+      "ts": "2026-12-10T07:37:02+00:00",
+      "score": 80,
+      "credibility": 95,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "شمشیر تاریخی ناپلئون در حراجی",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/napoleon-carried-this-gilded-saber-into-the-pivotal-battle-of-marengo-in-180ss-it-is-now-poised-to-leave-his-family-possession-for-the-first-time-ever-180990007/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
