@@ -1080,7 +1080,9 @@
     "h:8a180a268840e6cb",
     "h:6d617ddb77928b82",
     "ext:0174836d48448a59512a963a",
-    "ext:9975ed4a4c4a0c03dd41bf50"
+    "ext:9975ed4a4c4a0c03dd41bf50",
+    "ext:c81942df4a736998bc653c27",
+    "ext:293fcbcc60229d466da194fa"
   ],
   "posts": [
     {
@@ -1409,6 +1411,6 @@
       "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 2,
   "last_alert_streak": 0
 }
