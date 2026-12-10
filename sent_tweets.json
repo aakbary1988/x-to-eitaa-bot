@@ -1109,7 +1109,13 @@
     "h:8e4e2eb4ba9358b2",
     "h:3b516e608e739fa0",
     "ext:370a519a4004c12a558c0112",
-    "ext:bbdd9655ef4e299fff307000"
+    "ext:bbdd9655ef4e299fff307000",
+    "ext:a569227f27f1c45376614376",
+    "ext:d3dcd33bfb47d173e31858df",
+    "ext:01ef32fb420401ea304394f7",
+    "h:e88514a945c746ca",
+    "h:7160eabda3bf20db",
+    "ext:d0c9cc8be769c0c17568b7c4"
   ],
   "posts": [
     {
@@ -1501,8 +1507,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186454929",
+      "ts": "2026-12-10T12:31:30+00:00",
+      "score": 82,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "تعمیر ۶ روتر گوگل با هوش مصنوعی کلود",
+      "tweet": "hn:50835309",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
