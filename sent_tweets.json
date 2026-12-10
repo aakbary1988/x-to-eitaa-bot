@@ -1104,7 +1104,11 @@
     "ext:c05ae646121c7dd071448d6c",
     "h:272f7c6c56f8c9e1",
     "h:05712283e24175a0",
-    "ext:bc2fcf463548c5a5d63677d1"
+    "ext:bc2fcf463548c5a5d63677d1",
+    "ext:d7cc16f8ecefc5c4b48121ec",
+    "h:8e4e2eb4ba9358b2",
+    "h:3b516e608e739fa0",
+    "ext:370a519a4004c12a558c0112"
   ],
   "posts": [
     {
@@ -1480,6 +1484,19 @@
       "query": "",
       "theme": "کشف قدیمی‌ترین پرده گوش جانوران",
       "tweet": "rss:https://www.smithsonianmag.com/smithsonian-institution/a-small-smushed-reptile-skull-from-more-than-270-million-years-ago-could-hold-the-earliest-evidence-of-an-eardrum-among-land-animals-180990013/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186431165",
+      "ts": "2026-12-10T10:31:41+00:00",
+      "score": 72,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "ابزار تبدیل موسیقی به کد زنده",
+      "tweet": "hn:50804005",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
