@@ -1242,7 +1242,11 @@
     "ext:5e364a28061e37926da2ed73",
     "h:bad633057023f361",
     "h:96f0d565fd79a3c9",
-    "ext:5bd4de0d437f599f38286523"
+    "ext:5bd4de0d437f599f38286523",
+    "ext:5987b3bdf7b7039f285a2e16",
+    "h:796d80ca8cb052e5",
+    "h:fde15e428f5d477c",
+    "ext:2e576e341e0f77f56678b8b3"
   ],
   "posts": [
     {
@@ -1865,6 +1869,19 @@
       "query": "",
       "theme": "چرخش همزمان دو طوفان در استوا",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/these-strange-twin-cyclones-were-spinning-in-opposite-directions-next-to-each-other-on-either-side-of-the-equator-180990027/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186687548",
+      "ts": "2026-12-11T22:32:11+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "بازگشت میکروفیلم برای امنیت داده‌ها",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/the-records-of-the-world-went-digital-but-in-the-age-of-cyberattacks-and-deepfakes-one-camera-company-is-manifesting-a-microfilm-revival-180990024/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
