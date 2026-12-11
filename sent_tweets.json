@@ -1171,7 +1171,19 @@
     "ext:26ff5cecc783a7ed2ece4fe2",
     "ext:6fd27b6f801a1ce65fe639de",
     "ext:d6bc3a9e09c0829d8850c7fb",
-    "ext:41433b0efde4f420afa29e8e"
+    "ext:41433b0efde4f420afa29e8e",
+    "ext:7809b320eef703cff8df41b7",
+    "ext:b332c9cacb07a893cbb0fb49",
+    "ext:2cc9c6792f1927287c02dedf",
+    "ext:f51a495fdbf3adcc61ff3a03",
+    "ext:e299a9ae53be8435a87494ec",
+    "ext:d7260a6c4afe6519b758f6f8",
+    "ext:ccb1a08c938ca758378f43fc",
+    "ext:75362620069a1bae787d0935",
+    "ext:0f604d458b4148e4357d842b",
+    "h:83e220102cf1bb67",
+    "h:d82072677ab4dc1b",
+    "ext:986db70a6a5490a9e2335ac0"
   ],
   "posts": [
     {
@@ -1680,8 +1692,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186627950",
+      "ts": "2026-12-11T13:35:16+00:00",
+      "score": 72,
+      "credibility": 75,
+      "source": "hacker news",
+      "query": "",
+      "theme": "توانایی هوش مصنوعی در ارتقای خود",
+      "tweet": "hn:50850547",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 5,
+  "streak": 0,
   "last_alert_streak": 0
 }
