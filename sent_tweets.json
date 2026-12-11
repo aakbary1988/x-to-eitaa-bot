@@ -1193,7 +1193,16 @@
     "ext:13d9dfdbf44194992d1692e0",
     "h:10f9bb4a920571ff",
     "h:afbe345b4d9f486b",
-    "ext:59027bbccfa5783eeddaf1a5"
+    "ext:59027bbccfa5783eeddaf1a5",
+    "ext:6a54db2e0568a5b34dd50e0c",
+    "ext:87999265450168932c661d77",
+    "ext:7b478a3af0402d2711eaea9c",
+    "ext:62a5096a0eaaf0fed9d01b7d",
+    "ext:00c85360a9b2b5383a99a904",
+    "ext:080468250e82f4b862778c97",
+    "h:50ff50133b97d97a",
+    "h:17a4223ce2480779",
+    "ext:04447a94cdfcb0a366aff88b"
   ],
   "posts": [
     {
@@ -1725,6 +1734,19 @@
       "query": "",
       "theme": "قصابی فیل توسط انسان‌های اولیه",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/researchers-in-ethiopia-unearthed-the-earliest-evidence-of-human-ancestors-butchering-an-elephant-2-millions-years-ago-180990020/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186642415",
+      "ts": "2026-12-11T15:36:28+00:00",
+      "score": 80,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "رشد عجیب مغز بچه سرپاور",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/this-squids-brain-goes-through-an-explosive-growth-spurt-after-hatching-how-most-new-nerve-cells-come-from-a-different-organ-180990018/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
