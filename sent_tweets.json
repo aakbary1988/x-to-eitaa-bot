@@ -1202,7 +1202,17 @@
     "ext:080468250e82f4b862778c97",
     "h:50ff50133b97d97a",
     "h:17a4223ce2480779",
-    "ext:04447a94cdfcb0a366aff88b"
+    "ext:04447a94cdfcb0a366aff88b",
+    "ext:8711673982e458e52c8080be",
+    "ext:74827d3b33eff76c80ed4883",
+    "ext:e171bc03baf66fd5ec536026",
+    "ext:78a81bf9e3e851e999664a32",
+    "ext:d5a6cc31b9786a67bf9a41d7",
+    "ext:b24558527cd2e01871368836",
+    "ext:0709acc5eff81aad3a6b5d9b",
+    "h:56248242da86fa28",
+    "h:da116a70956bc04a",
+    "ext:dbcd3f27907f7afaa2893e59"
   ],
   "posts": [
     {
@@ -1747,6 +1757,19 @@
       "query": "",
       "theme": "رشد عجیب مغز بچه سرپاور",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/this-squids-brain-goes-through-an-explosive-growth-spurt-after-hatching-how-most-new-nerve-cells-come-from-a-different-organ-180990018/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186650179",
+      "ts": "2026-12-11T16:34:25+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "کشف تونل‌های مخفی ایاصوفیه",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/rumors-of-tunnels-under-hagia-sophia-circulated-for-centuries-archaeologists-are-uncovering-a-sprawling-subterranean-network-180990021/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
