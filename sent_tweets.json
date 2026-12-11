@@ -1222,7 +1222,11 @@
     "ext:c1b5805b6a3c7406539d8e77",
     "h:d3739459cd2a1177",
     "h:884da62ae68e6768",
-    "ext:4ef4d7777562fd71aedca3b4"
+    "ext:4ef4d7777562fd71aedca3b4",
+    "ext:16672a305d77ab75f5ecc5dd",
+    "h:cbe7e63497a2f06f",
+    "h:bdd28f6f72b3bc08",
+    "ext:4cbf584fc886ba392c178415"
   ],
   "posts": [
     {
@@ -1793,6 +1797,19 @@
       "query": "",
       "theme": "خاموش شدن هوش مصنوعی کلاود موقع قفل‌شکنی",
       "tweet": "hn:50855390",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186664156",
+      "ts": "2026-12-11T18:32:20+00:00",
+      "score": 80,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "شوخی فنی با کوبرنتیز",
+      "tweet": "hn:50855832",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
