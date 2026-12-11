@@ -1149,7 +1149,11 @@
     "ext:520514d4166b6a483193dee8",
     "h:8000d871110671b1",
     "h:82b85de614e2a323",
-    "ext:6461bf12c9f673a4f19af6b7"
+    "ext:6461bf12c9f673a4f19af6b7",
+    "ext:fc79f2dd2932f96c3f10e14d",
+    "h:3a37a5683242f43d",
+    "h:c331cc2b2889e10a",
+    "ext:131cb21e5174163ad264de23"
   ],
   "posts": [
     {
@@ -1603,6 +1607,19 @@
       "query": "",
       "theme": "بازنویسی ادیتور ایمکس با زبان راست",
       "tweet": "hn:50823234",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186553745",
+      "ts": "2026-12-11T01:32:15+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "مشارکت داوطلبان در مقالات ناسا",
+      "tweet": "rss:https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
