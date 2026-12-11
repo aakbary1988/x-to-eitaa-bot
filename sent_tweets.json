@@ -1156,7 +1156,10 @@
     "ext:131cb21e5174163ad264de23",
     "ext:7927b4142c53b59fe6f29ea3",
     "ext:714dc1c59fe3a22966005138",
-    "ext:709053ca240cc73bc5b896ab"
+    "ext:709053ca240cc73bc5b896ab",
+    "h:c1298ad1b70f831e",
+    "h:9f05fc8d82e44134",
+    "ext:314338e03af539b11eee6d2c"
   ],
   "posts": [
     {
@@ -1626,8 +1629,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186560287",
+      "ts": "2026-12-11T04:33:28+00:00",
+      "score": 80,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "حراج رکوردشکن لباس پرنسس دایانا",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/princess-dianas-iconic-revenge-dress-sat-in-a-wooden-chest-in-scotland-for-decades-it-just-sold-for-a-record-7-million-at-auction-180990019/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 2,
+  "streak": 0,
   "last_alert_streak": 0
 }
