@@ -1236,7 +1236,13 @@
     "ext:43f9be5a39f008a798146150",
     "h:241e053479073326",
     "h:aa624d4d5dee2d9f",
-    "ext:c2b009fae84b48888fc64551"
+    "ext:c2b009fae84b48888fc64551",
+    "ext:904034878a7f8c12b18d13a6",
+    "ext:9121e67dc2917c43c3851a1f",
+    "ext:5e364a28061e37926da2ed73",
+    "h:bad633057023f361",
+    "h:96f0d565fd79a3c9",
+    "ext:5bd4de0d437f599f38286523"
   ],
   "posts": [
     {
@@ -1846,6 +1852,19 @@
       "query": "",
       "theme": "بررسی ایمنی خودروهای خودران ویمو",
       "tweet": "hn:50857341",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186684227",
+      "ts": "2026-12-11T21:34:02+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "چرخش همزمان دو طوفان در استوا",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/these-strange-twin-cyclones-were-spinning-in-opposite-directions-next-to-each-other-on-either-side-of-the-equator-180990027/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
