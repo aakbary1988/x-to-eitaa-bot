@@ -1183,7 +1183,17 @@
     "ext:0f604d458b4148e4357d842b",
     "h:83e220102cf1bb67",
     "h:d82072677ab4dc1b",
-    "ext:986db70a6a5490a9e2335ac0"
+    "ext:986db70a6a5490a9e2335ac0",
+    "ext:58581c8a2c7b38d91520aad8",
+    "ext:c34001d761bd2a2838d4c3d4",
+    "ext:d241576aab46836ff8c763c9",
+    "ext:d7f253b72d8da3ba1b932707",
+    "ext:0f438fbb293e79253e2465e7",
+    "ext:9ee4ffac2b179f1c76e5abae",
+    "ext:13d9dfdbf44194992d1692e0",
+    "h:10f9bb4a920571ff",
+    "h:afbe345b4d9f486b",
+    "ext:59027bbccfa5783eeddaf1a5"
   ],
   "posts": [
     {
@@ -1702,6 +1712,19 @@
       "query": "",
       "theme": "توانایی هوش مصنوعی در ارتقای خود",
       "tweet": "hn:50850547",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186634930",
+      "ts": "2026-12-11T14:36:16+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "قصابی فیل توسط انسان‌های اولیه",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/researchers-in-ethiopia-unearthed-the-earliest-evidence-of-human-ancestors-butchering-an-elephant-2-millions-years-ago-180990020/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
