@@ -1212,7 +1212,17 @@
     "ext:0709acc5eff81aad3a6b5d9b",
     "h:56248242da86fa28",
     "h:da116a70956bc04a",
-    "ext:dbcd3f27907f7afaa2893e59"
+    "ext:dbcd3f27907f7afaa2893e59",
+    "ext:513e2052ecd3f3cb3df4af53",
+    "ext:59b10e3d4127488d61e09a49",
+    "ext:75d09ccb3d5eb32525030a9a",
+    "ext:0228927fe39df6c9fdb2ec6e",
+    "ext:d0dac3deb3a433f188470820",
+    "ext:cb67910ab53e197086ffae31",
+    "ext:c1b5805b6a3c7406539d8e77",
+    "h:d3739459cd2a1177",
+    "h:884da62ae68e6768",
+    "ext:4ef4d7777562fd71aedca3b4"
   ],
   "posts": [
     {
@@ -1770,6 +1780,19 @@
       "query": "",
       "theme": "کشف تونل‌های مخفی ایاصوفیه",
       "tweet": "rss:https://www.smithsonianmag.com/smart-news/rumors-of-tunnels-under-hagia-sophia-circulated-for-centuries-archaeologists-are-uncovering-a-sprawling-subterranean-network-180990021/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186657647",
+      "ts": "2026-12-11T17:36:29+00:00",
+      "score": 82,
+      "credibility": 80,
+      "source": "hacker news",
+      "query": "",
+      "theme": "خاموش شدن هوش مصنوعی کلاود موقع قفل‌شکنی",
+      "tweet": "hn:50855390",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
