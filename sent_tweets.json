@@ -1226,7 +1226,12 @@
     "ext:16672a305d77ab75f5ecc5dd",
     "h:cbe7e63497a2f06f",
     "h:bdd28f6f72b3bc08",
-    "ext:4cbf584fc886ba392c178415"
+    "ext:4cbf584fc886ba392c178415",
+    "ext:7e27ee0d6a98684ae7851a53",
+    "ext:278b51c3109646e1e42ec826",
+    "h:39762434f0e1b932",
+    "h:603e022210e20dc9",
+    "ext:c340c9d340f965572b0732eb"
   ],
   "posts": [
     {
@@ -1810,6 +1815,19 @@
       "query": "",
       "theme": "شوخی فنی با کوبرنتیز",
       "tweet": "hn:50855832",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186671122",
+      "ts": "2026-12-11T19:32:35+00:00",
+      "score": 80,
+      "credibility": 75,
+      "source": "hacker news",
+      "query": "",
+      "theme": "آموزش هوش مصنوعی بدون بک‌پروپگیشن",
+      "tweet": "hn:50855968",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
