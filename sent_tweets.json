@@ -1162,7 +1162,11 @@
     "ext:314338e03af539b11eee6d2c",
     "h:e4c4e5b47dcb266f",
     "h:1cb1ebe72840909b",
-    "ext:9d0f4e8898c42d128aa5353c"
+    "ext:9d0f4e8898c42d128aa5353c",
+    "ext:f36a70da1f54dfb1702c9750",
+    "h:e7eaedd5dac3f277",
+    "h:04cde8b8e6a4509f",
+    "ext:fac295bd127be6916bb31c5b"
   ],
   "posts": [
     {
@@ -1655,6 +1659,19 @@
       "query": "",
       "theme": "رمزگشایی زبان مخفی هوش مصنوعی",
       "tweet": "hn:50847550",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186579839",
+      "ts": "2026-12-11T07:33:46+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.nasa.gov",
+      "query": "",
+      "theme": "چرخش معکوس طوفان‌های دوقلو",
+      "tweet": "rss:https://science.nasa.gov/earth/earth-observatory/twin-cyclones-opposite-spin/",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
