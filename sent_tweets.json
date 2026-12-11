@@ -1142,7 +1142,14 @@
     "ext:a9a44919cb1250c6b240b7b7",
     "h:a14d2720bf2a63ab",
     "h:29e74333b3d70be8",
-    "ext:818d3121e867e5909f13446f"
+    "ext:818d3121e867e5909f13446f",
+    "ext:3cce5d92b110b719782663a5",
+    "ext:0a35a0f137948482b1a93cb0",
+    "ext:69d1938789e85f161f21f181",
+    "ext:520514d4166b6a483193dee8",
+    "h:8000d871110671b1",
+    "h:82b85de614e2a323",
+    "ext:6461bf12c9f673a4f19af6b7"
   ],
   "posts": [
     {
@@ -1583,6 +1590,19 @@
       "query": "",
       "theme": "نفوذ به هوش مصنوعی گیت‌لب",
       "tweet": "hn:50843712",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186551593",
+      "ts": "2026-12-11T00:34:12+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "hacker news",
+      "query": "",
+      "theme": "بازنویسی ادیتور ایمکس با زبان راست",
+      "tweet": "hn:50823234",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
