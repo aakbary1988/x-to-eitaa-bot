@@ -1159,7 +1159,10 @@
     "ext:709053ca240cc73bc5b896ab",
     "h:c1298ad1b70f831e",
     "h:9f05fc8d82e44134",
-    "ext:314338e03af539b11eee6d2c"
+    "ext:314338e03af539b11eee6d2c",
+    "h:e4c4e5b47dcb266f",
+    "h:1cb1ebe72840909b",
+    "ext:9d0f4e8898c42d128aa5353c"
   ],
   "posts": [
     {
@@ -1642,8 +1645,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186571254",
+      "ts": "2026-12-11T06:32:41+00:00",
+      "score": 92,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "رمزگشایی زبان مخفی هوش مصنوعی",
+      "tweet": "hn:50847550",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
