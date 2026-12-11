@@ -1169,7 +1169,9 @@
     "ext:fac295bd127be6916bb31c5b",
     "ext:0de8d20de2b2ea4df5bc49b5",
     "ext:26ff5cecc783a7ed2ece4fe2",
-    "ext:6fd27b6f801a1ce65fe639de"
+    "ext:6fd27b6f801a1ce65fe639de",
+    "ext:d6bc3a9e09c0829d8850c7fb",
+    "ext:41433b0efde4f420afa29e8e"
   ],
   "posts": [
     {
@@ -1680,6 +1682,6 @@
       "views_checked": ""
     }
   ],
-  "streak": 3,
+  "streak": 4,
   "last_alert_streak": 0
 }
