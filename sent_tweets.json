@@ -1231,7 +1231,12 @@
     "ext:278b51c3109646e1e42ec826",
     "h:39762434f0e1b932",
     "h:603e022210e20dc9",
-    "ext:c340c9d340f965572b0732eb"
+    "ext:c340c9d340f965572b0732eb",
+    "ext:18d69800d2bcc93512c287a8",
+    "ext:43f9be5a39f008a798146150",
+    "h:241e053479073326",
+    "h:aa624d4d5dee2d9f",
+    "ext:c2b009fae84b48888fc64551"
   ],
   "posts": [
     {
@@ -1828,6 +1833,19 @@
       "query": "",
       "theme": "آموزش هوش مصنوعی بدون بک‌پروپگیشن",
       "tweet": "hn:50855968",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186678597",
+      "ts": "2026-12-11T20:33:58+00:00",
+      "score": 78,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "بررسی ایمنی خودروهای خودران ویمو",
+      "tweet": "hn:50857341",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
