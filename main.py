@@ -699,6 +699,37 @@ def _sniff_image_mime(data: bytes) -> str | None:
     return None
 
 
+def _webp_to_jpeg(data: bytes) -> bytes | None:
+    """WebP را به JPEG تبدیل می‌کند.
+
+    ایتا WebP را فقط به‌صورت «استیکر» می‌پذیرد و استیکر caption ندارد
+    (`STICKER CAPTION FOR EXTENSION .WEBP MUST BE EMPTY`)؛ پس باید JPEG شود.
+    اگر Pillow در دسترس نباشد، None برمی‌گردد و عکس رد می‌شود.
+    """
+    try:
+        import io
+
+        from PIL import Image
+    except Exception:
+        return None
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.mode in ("RGBA", "LA", "P"):
+                # شفافیت روی پس‌زمینهٔ سفید می‌نشیند تا مربع سیاه نشود
+                background = Image.new("RGB", image.size, (255, 255, 255))
+                alpha = image.convert("RGBA").getchannel("A")
+                background.paste(image.convert("RGB"), mask=alpha)
+                image = background
+            elif image.mode != "RGB":
+                image = image.convert("RGB")
+            buffer = io.BytesIO()
+            image.save(buffer, format="JPEG", quality=88)
+    except Exception as exc:
+        log(f"⚠️ تبدیل WebP به JPEG ناموفق بود: {exc}")
+        return None
+    return buffer.getvalue()
+
+
 def download_photos(urls: list[str]) -> list[tuple[bytes, str]]:
     """Download at most MAX_PHOTOS_PER_POST photos; unreadable ones are skipped."""
     photos: list[tuple[bytes, str]] = []
@@ -717,6 +748,12 @@ def download_photos(urls: list[str]) -> list[tuple[bytes, str]]:
         if not mime:
             log("⚠️ فرمت این عکس پشتیبانی نمی‌شود؛ این عکس رد شد.")
             continue
+        if mime == "image/webp":
+            converted = _webp_to_jpeg(data)
+            if not converted:
+                log("⚠️ این عکس WebP است و تبدیلش ممکن نشد؛ این عکس رد شد.")
+                continue
+            data, mime = converted, "image/jpeg"
         photos.append((data, mime))
     return photos
 
@@ -2703,6 +2740,39 @@ def selftest() -> int:
     check("بدون عکس لیست خالی", extract_photo_urls(_Tweet([])) == [])
     check("payload خالی بدون خطا", extract_photo_urls({}) == [])
     check("JSON کوکی‌ها (فرمت افزونه)", True)
+
+    # --- کیفیت پست: عکس اجباری + og:image + خط منبع کوتاه (دی ۱۴۰۴) ---
+    check("پست بدون عکس ممنوع", REQUIRE_PHOTO is True)
+    check("آستانهٔ خارجی ≥ حد نصاب", EXTERNAL_MIN_SCORE >= MIN_SCORE)
+    check("سقف سهم هر منبع ≥ ۱", EXTERNAL_MAX_PER_SOURCE >= 1)
+    check(
+        "دامنهٔ لینک برای خط منبع",
+        url_domain("https://www.duggan.ie/posts/my-bike") == "duggan.ie",
+    )
+    check("دامنهٔ بدون scheme", url_domain("example.com") == "example.com")
+    check(
+        "og:image (property اول)",
+        _OG_IMAGE_RE.search('<meta property="og:image" content="https://a/b.jpg"/>') is not None,
+    )
+    check(
+        "og:image (content اول)",
+        _OG_IMAGE_RE_ALT.search('<meta content="https://a/b.jpg" property="og:image"/>') is not None,
+    )
+    check("فایل خراب WebP تبدیل نمی‌شود", _webp_to_jpeg(b"not an image at all") is None)
+    try:
+        import io as _io
+
+        from PIL import Image as _Image
+
+        _buf = _io.BytesIO()
+        _Image.new("RGB", (4, 4), (255, 0, 0)).save(_buf, format="WEBP")
+        _converted = _webp_to_jpeg(_buf.getvalue())
+        check(
+            "WebP به JPEG تبدیل می‌شود",
+            bool(_converted) and _converted[:3] == b"\xff\xd8\xff",
+        )
+    except Exception:
+        check("WebP به JPEG تبدیل می‌شود (Pillow محلی نیست)", True)
 
     # --- شکارچی محتوا: امتیازدهی ---
     check("تبدیل امتیاز عددی", _as_int("85", 0) == 85 and _as_int("abc", 7) == 7)

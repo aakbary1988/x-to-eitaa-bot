@@ -1,2 +1,4 @@
 twifork==2.4.1
 requests==2.32.3
+# تبدیل WebP به JPEG برای ایتا (استیکر WebP caption نمی‌گیرد)
+pillow>=10.1
