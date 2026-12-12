@@ -595,12 +595,40 @@ def safe_get(obj: Any, name: str, default: Any = None) -> Any:
     return default if value is None else value
 
 
+def _field(obj: Any, *names: str) -> Any:
+    """Read a field from either a twikit object (attribute) or a raw dict."""
+    if obj is None:
+        return None
+    for name in names:
+        try:
+            value = obj.get(name) if isinstance(obj, dict) else getattr(obj, name)
+        except Exception:
+            value = None
+        if value is not None:
+            return value
+    return None
+
+
+def _media_entries(tweet: Any) -> list[Any]:
+    """Collect media entries from every payload shape X has used so far."""
+    entries: list[Any] = list(safe_get(tweet, "media", []) or [])
+    if entries:
+        return entries
+    # payloadهای خام: توییتِ twikit هنوز `.media` را نساخته یا کلیدها camelCase هستند
+    for holder_name in ("extended_entities", "extendedEntities"):
+        holder = _field(tweet, holder_name)
+        entries.extend(_field(holder, "media") or [])
+    entities = _field(tweet, "entities")
+    entries.extend(_field(entities, "media") or [])
+    return entries
+
+
 def extract_photo_urls(tweet: Any) -> list[str]:
     urls: list[str] = []
-    for media in safe_get(tweet, "media", []) or []:
-        if safe_get(media, "type", "") != "photo":
+    for media in _media_entries(tweet):
+        if str(_field(media, "type") or "").lower() != "photo":
             continue
-        url = safe_get(media, "media_url")
+        url = _field(media, "media_url", "media_url_https")
         if url and url not in urls:
             urls.append(url)
     return urls
@@ -2455,6 +2483,48 @@ def selftest() -> int:
     long_text = "پاراگراف اول.\n\n" + ("الف " * 700) + "\n\nپاراگراف آخر."
     chunks = split_text(long_text, max_len=1000)
     check("تقسیم متن بلند", all(len(chunk) <= 1000 for chunk in chunks) and len(chunks) > 1)
+
+    # --- استخراج عکس از همهٔ شکل‌های payload ---
+    class _M:
+        def __init__(self, kind, url):
+            self.type = kind
+            self.media_url = url
+
+    class _Tweet:
+        def __init__(self, media):
+            self.media = media
+
+    check(
+        "عکس از شیء twikit",
+        extract_photo_urls(_Tweet([_M("photo", "https://x/1.jpg")])) == ["https://x/1.jpg"],
+    )
+    check(
+        "ویدیو نادیده گرفته می‌شود",
+        extract_photo_urls(_Tweet([_M("video", "https://x/v.mp4")])) == [],
+    )
+    check(
+        "عکس از payload خام (camelCase)",
+        extract_photo_urls(
+            {"extendedEntities": {"media": [{"type": "photo", "media_url_https": "https://x/2.jpg"}]}}
+        )
+        == ["https://x/2.jpg"],
+    )
+    check(
+        "عکس از entities خام (snake_case)",
+        extract_photo_urls(
+            {"extended_entities": {"media": [{"type": "photo", "media_url": "https://x/3.jpg"}]}}
+        )
+        == ["https://x/3.jpg"],
+    )
+    check(
+        "عکس تکراری یکی می‌شود",
+        extract_photo_urls(
+            _Tweet([_M("photo", "https://x/1.jpg"), _M("photo", "https://x/1.jpg")])
+        )
+        == ["https://x/1.jpg"],
+    )
+    check("بدون عکس لیست خالی", extract_photo_urls(_Tweet([])) == [])
+    check("payload خالی بدون خطا", extract_photo_urls({}) == [])
     check("JSON کوکی‌ها (فرمت افزونه)", True)
 
     # --- شکارچی محتوا: امتیازدهی ---
