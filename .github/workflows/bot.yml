@@ -85,6 +85,7 @@ jobs:
           EITAA_TOKEN: ${{ secrets.EITAA_TOKEN }}
           EITAA_CHAT_ID: ${{ secrets.EITAA_CHAT_ID }}
           X_COOKIES: ${{ secrets.X_COOKIES }}
+          X_SELF_HANDLE: ${{ vars.X_SELF_HANDLE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}

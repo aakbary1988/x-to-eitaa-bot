@@ -149,6 +149,8 @@ SKIP_QUOTES = env_bool("SKIP_QUOTES", True)
 INCLUDE_REPLIES = env_bool("INCLUDE_REPLIES", False)
 ALLOW_WITHOUT_AI = env_bool("ALLOW_WITHOUT_AI", False)
 X_PROXY = env_str("X_PROXY") or None
+# نام کاربری خودِ ربات (برای تشخیص مسدودی اکانت هنگام خطای X)
+X_SELF_HANDLE = env_str("X_SELF_HANDLE")
 
 EITAA_CAPTION_LIMIT = env_int("EITAA_CAPTION_LIMIT", 1000)
 EITAA_TEXT_LIMIT = env_int("EITAA_TEXT_LIMIT", 3900)
@@ -1811,6 +1813,71 @@ def load_cookies() -> dict[str, str]:
     return cookies
 
 
+def x_error_detail(exc: BaseException) -> str:
+    """جزئیات خام خطای X برای تشخیص: نوع خطا + کد HTTP + پیام (هرگز کوکی ندارد)."""
+    parts = [type(exc).__name__]
+    for holder in (exc, getattr(exc, "response", None), getattr(exc, "request", None)):
+        status = getattr(holder, "status_code", None)
+        if status:
+            parts.append(f"HTTP {status}")
+            break
+    message = str(exc).strip().replace("\n", " ")
+    if message:
+        parts.append(message[:180])
+    return " | ".join(parts)
+
+
+_X_PROFILE_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def diagnose_x_profiles(screen_names: list[str]) -> str:
+    """وضعیت عمومی صفحهٔ اکانت‌ها را **بدون کوکی** می‌خواند.
+
+    هدف: جدا کردن «خودِ اکانت مسدود است» از «IP سرور رد می‌شود».
+    صفحهٔ مسدود متن تعلیق دارد؛ اگر IP محدود باشد، هیچ صفحه‌ای بارگذاری نمی‌شود.
+    """
+    results: list[str] = []
+    for name in [n for n in screen_names if n][:2]:
+        try:
+            response = requests.get(
+                f"https://x.com/{name}", timeout=20, headers=_X_PROFILE_HEADERS
+            )
+        except Exception as exc:
+            results.append(f"@{name}: دریافت ناموفق ({type(exc).__name__})")
+            continue
+        page = (getattr(response, "text", "") or "")[:500_000]
+        status = getattr(response, "status_code", 0)
+        if "has been suspended" in page or "account has been suspended" in page:
+            state = "🔴 صفحه می‌گوید اکانت مسدود است"
+        elif "doesn’t exist" in page or "doesn't exist" in page:
+            state = "🟠 اکانت وجود ندارد"
+        elif '"screen_name"' in page or "profile" in page.lower():
+            state = "🟢 صفحه سالم باز می‌شود"
+        else:
+            state = f"⚪ صفحهٔ ناشناخته ({len(page)} کاراکتر)"
+        results.append(f"@{name}: HTTP {status} → {state}")
+    return "؛ ".join(results) or "هیچ اکانتی برای تشخیص تعیین نشده"
+
+
+def probe_accounts() -> list[str]:
+    """اکانت‌هایی که هنگام خطا وضعیتشان بررسی می‌شود.
+
+    اکانت ربات + اولین اکانت هدف + `NASA` به‌عنوان اکانت سالم مرجع (برای جداکردن
+    «اکانت مسدود است» از «IP سرور محدود شده است»).
+    """
+    names = [X_SELF_HANDLE]
+    if TARGET_ACCOUNTS:
+        names.append(TARGET_ACCOUNTS[0])
+    names.append("NASA")
+    return [n for n in dict.fromkeys(names) if n]
+
+
 def tweet_author_id(tweet: Any) -> str | None:
     user = safe_get(tweet, "user")
     if user is not None:
@@ -2505,6 +2572,7 @@ async def run_search(runner: Runner) -> None:
 
 
 async def run_accounts(runner: Runner) -> None:
+    failures = 0
     for screen_name in TARGET_ACCOUNTS:
         if runner.should_stop():
             return
@@ -2513,10 +2581,16 @@ async def run_accounts(runner: Runner) -> None:
             user = await runner.client.get_user_by_screen_name(screen_name)
             tweets = await user.get_tweets("Tweets", count=SEARCH_FETCH_COUNT)
         except (Unauthorized, Forbidden) as exc:
-            raise SystemExit(f"⛔ کوکی X منقضی یا مسدود شده است: {exc}") from exc
+            raise SystemExit(f"⛔ کوکی X منقضی یا مسدود شده است: {x_error_detail(exc)}") from exc
         except Exception as exc:
-            log(f"❌ خواندن @{screen_name} ناموفق: {exc}")
+            log(f"❌ خواندن @{screen_name} ناموفق: {x_error_detail(exc)}")
+            failures += 1
+            if failures >= 2:
+                # همان خطای تکراری روی اکانت‌های سالمِ شناخته‌شده → مشکل از IP/کوکی است، نه اکانت هدف
+                log("⛔ X برای چند اکانت پیاپی در دسترس نیست؛ بقیهٔ اکانت‌ها این بار خوانده نشدند.")
+                return
             continue
+        failures = 0
 
         for tweet in reversed(list(tweets)):
             if runner.should_stop():
@@ -2542,11 +2616,11 @@ async def run_once(dry_run: bool) -> int:
             "⛔ کوکی X معتبر نیست (401). دوباره از مرورگر Export بگیرید."
         ) from exc
     except Forbidden as exc:
-        raise SystemExit(
-            "⛔ X درخواست را رد کرد (403). احتمالاً IP سرور مسدود یا اکانت محدود شده است."
-        ) from exc
+        log(f"⛔ X درخواست را رد کرد ({x_error_detail(exc)})؛ ادامه می‌دهم.")
+        log(f"🩺 تشخیص صفحهٔ اکانت‌ها: {diagnose_x_profiles(probe_accounts())}")
     except Exception as exc:
-        log(f"⚠️ بررسی اولیه اکانت X ناموفق بود ({exc})؛ ادامه می‌دهم.")
+        log(f"⚠️ بررسی اولیه اکانت X ناموفق بود ({x_error_detail(exc)})؛ ادامه می‌دهم.")
+        log(f"🩺 تشخیص صفحهٔ اکانت‌ها: {diagnose_x_profiles(probe_accounts())}")
 
     # خواندن بازدید پست‌های قبلی قبل از ساخت Runner تا زمان اجرا تلف نشود
     if not dry_run:
@@ -2773,6 +2847,16 @@ def selftest() -> int:
         )
     except Exception:
         check("WebP به JPEG تبدیل می‌شود (Pillow محلی نیست)", True)
+
+    # --- تشخیص خطای X (بدون نمایش کوکی) ---
+    detail = x_error_detail(ValueError("boom\nline2"))
+    check("جزئیات خطای X شامل نوع و پیام", "ValueError" in detail and "boom" in detail)
+    check("جزئیات خطای X کوکی ندارد", "auth_token" not in detail and "ct0" not in detail)
+    check(
+        "اکانت‌های تشخیص",
+        "NASA" in probe_accounts()
+        and all(isinstance(n, str) and n for n in probe_accounts()),
+    )
 
     # --- شکارچی محتوا: امتیازدهی ---
     check("تبدیل امتیاز عددی", _as_int("85", 0) == 85 and _as_int("abc", 7) == 7)
