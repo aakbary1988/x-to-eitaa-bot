@@ -33,6 +33,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -202,6 +203,14 @@ ENABLE_HN = env_bool("ENABLE_HN", True)
 ENABLE_RSS = env_bool("ENABLE_RSS", True)
 ENABLE_LOBSTERS = env_bool("ENABLE_LOBSTERS", True)  # lobste.rs — رایگان و بدون کلید
 LOBSTERS_MIN_SCORE = max(0, env_int("LOBSTERS_MIN_SCORE", 10))  # حداقل امتیاز مطلب در Lobsters
+
+# --- کیفیت پست (دی ۱۴۰۴/دسامبر ۲۰۲۶) ---
+# آستانهٔ جداگانهٔ مطالب خارجی تا فقط واقعاً جذاب‌ها منتشر شود
+EXTERNAL_MIN_SCORE = max(MIN_SCORE, env_int("EXTERNAL_MIN_SCORE", 80))
+# سقف سهم هر منبع خارجی در هر اجرا تا HN/Lobsters انحصار نکنند
+EXTERNAL_MAX_PER_SOURCE = max(1, env_int("EXTERNAL_MAX_PER_SOURCE", 4))
+# هیچ پستی بدون عکس منتشر نشود (برای منابع بدون عکس، og:image صفحه گرفته می‌شود)
+REQUIRE_PHOTO = env_bool("REQUIRE_PHOTO", True)
 
 # شکارچی محتوا: مطالب جذاب به هر زبانی (فارسی و انگلیسی) که به فارسی ترجمه می‌شوند.
 # پنج موتور شکار: تازه‌ها، کم‌لایک‌ها، پربحث‌ها، موضوعی، پتانسیل وایرال.
@@ -712,6 +721,57 @@ def download_photos(urls: list[str]) -> list[tuple[bytes, str]]:
     return photos
 
 
+def url_domain(url: str) -> str:
+    """دامنهٔ لینک برای خط منبعِ کوتاه (مثلاً `duggan.ie` به‌جای لینک ۷۶ کاراکتری)."""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    try:
+        host = urlparse(raw if "://" in raw else f"https://{raw}").netloc
+    except ValueError:
+        return raw
+    host = host.split("@")[-1].split(":")[0]
+    return host[4:] if host.startswith("www.") else host
+
+
+_OG_IMAGE_RE = re.compile(
+    r"<meta[^>]+(?:property|name)\s*=\s*[\"'](?:og:image|twitter:image)[\"']"
+    r"[^>]+content\s*=\s*[\"']([^\"']+)[\"']",
+    re.I,
+)
+_OG_IMAGE_RE_ALT = re.compile(
+    r"<meta[^>]+content\s*=\s*[\"']([^\"']+)[\"']"
+    r"[^>]+(?:property|name)\s*=\s*[\"'](?:og:image|twitter:image)[\"']",
+    re.I,
+)
+
+
+def fetch_og_image(page_url: str) -> str:
+    """عکس `og:image` صفحهٔ مطلب — برای منابعی مثل HN/Lobsters که خود عکس ندارند."""
+    raw = (page_url or "").strip()
+    if not raw.startswith(("http://", "https://")):
+        return ""
+    response = http_get(raw, timeout=15)
+    if response is None:
+        return ""
+    try:
+        blob = getattr(response, "content", None) or b""
+        if not blob:
+            blob = str(getattr(response, "text", "") or "").encode("utf-8", "replace")
+    except Exception:
+        return ""
+    head = blob[:600_000].decode("utf-8", "replace")
+    match = _OG_IMAGE_RE.search(head) or _OG_IMAGE_RE_ALT.search(head)
+    if not match:
+        return ""
+    candidate = html_lib.unescape(match.group(1)).strip()
+    if candidate.startswith("//"):
+        candidate = "https:" + candidate
+    if not candidate.startswith(("http://", "https://")):
+        candidate = urljoin(raw, candidate)
+    return candidate
+
+
 # --------------------------------------------------------------------------- #
 # Gemini: moderation + scoring + translation in one request
 # --------------------------------------------------------------------------- #
@@ -740,6 +800,14 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
 نکته: لایک کم **به‌تنهایی** دلیل بر رد نیست. حتی مطلبی با ۵ لایک اگر واقعاً جذاب باشد،
 امتیاز بالا می‌گیرد. برعکس، مطلبی با هزار لایک اگر معمولی باشد، امتیاز پایان می‌گیرد.
 
+**قیف سخت‌گیری (مهم):** مطلب باید طوری باشد که آدم بخواهد برای دوستانش بفرستد.
+اگر فقط برای نویسنده‌اش مهم است → **رد کن**. نمونه‌های رد: روایت شخصیِ معمولی و
+بدون نکتهٔ شگفت‌انگیز (پیدا کردن وسیلهٔ دزدیده‌شده، مرتب‌کردن خانه، سفر و تجربهٔ
+روزانه)، معرفیِ خشک و بی‌روحِ یک صفحه/پروژه، خلاصهٔ کسل‌کنندهٔ یک مقاله، دانستنیِ
+بدیهی و همه‌جا گفته‌شده. برای اینکه مجاز باشد باید **حداقل یکی** را داشته باشد:
+چیزی که نمی‌دانسته، چیزی که بخنداند، چیزی که شگفت‌زده کند، یا نکته‌ای که ارزش
+فرستادن داشته باشد. در شک، رد کن.
+
 ## موارد رد (approved = false)
 1. خبر (سیاسی، ورزشی، سینمایی، حوادث، اقتصادی/دلار/بورس)، هواشناسی و پیش‌بینی بارش/دما،
    معرفی فیلم/سریال/بازی، تبلیغ محصول یا پیج، اطلاع‌رسانی عمومی، آموزش درسیِ کسالت‌بار.
@@ -763,7 +831,8 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
 5. **مطالب بی‌ارزش و خالی**: جملهٔ ناتمام و بدون زمینه، متنی که فقط یک خط است و هیچ
    چیزی برای گفتن ندارد، گلایهٔ تلخ و درمانده‌کننده («ندارم، نیست، خسته‌ام»)،
    غر زدن بدون نکته، تعریف و افتخار شخصی از خود («امروز با فلانی جلسه داشتم»)،
-   پست تشکر از فالوور، پاسخ به کامنت.
+   پست تشکر از فالوور، پاسخ به کامنت، و روایتِ صرفِ یک اتفاقِ شخصیِ روزمره بدون
+   نکتهٔ شگفت‌انگیز (مثلاً پیدا کردن وسیلهٔ دزدیده‌شده) — مگر واقعاً هیجان‌انگیز باشد.
 6. اسپم و تبلیغ (لایک/فالو، ارز دیجیتال، شرط‌بندی، لینک مشکوک).
 7. **هر محتوایی که خلاف جمهوری اسلامی ایران، اسلام یا شیعه باشد**: توهین، تحقیر،
    تخریب، کنایه یا هر شکلی از ضدیت با این‌ها؛ همچنین توهین به مقدسات و پیامبر اسلام.
@@ -772,7 +841,8 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
 10. **مطالب بی‌ارزش و خالی**: جملهٔ ناتمام و بدون زمینه، متنی که فقط یک خط است و هیچ
    چیزی برای گفتن ندارد، گلایهٔ تلخ و درمانده‌کننده («ندارم، نیست، خسته‌ام»),
    غر زدن بدون نکته، تعریف و افتخار شخصی از خود («امروز با فلانی جلسه داشتم»),
-   پست تشکر از فالوور، پاسخ به کامنت.
+   پست تشکر از فالوور، پاسخ به کامنت، و روایتِ صرفِ یک اتفاقِ شخصیِ روزمره بدون
+   نکتهٔ شگفت‌انگیز (مثلاً پیدا کردن وسیلهٔ دزدیده‌شده) — مگر واقعاً هیجان‌انگیز باشد.
 11. اسپم و تبلیغ (لایک/فالو، ارز دیجیتال، شرط‌بندی، لینک مشکوک).
 12. اگر برای موارد جنسی/تبلیغاتی/خشونت/توهین مذهبی/کودک‌آزاری/تبعیض جنسیتی یا
     سیاسیِ **علیه** ایران/اسلام/شیعه/سپاه حتی **۱٪** شک داشتی، رد کن.
@@ -1627,7 +1697,17 @@ def collect_external_items() -> list[dict[str, Any]]:
         unique.append(item)
     # پرلایک‌ترها اول (به‌عنوان معیار کیفیت خام)؛ منابع بدون لایک آخر
     unique.sort(key=lambda entry: entry.get("likes", 0), reverse=True)
-    return unique
+    # سقف سهم هر منبع تا یک منبع (معمولاً HN) انحصار نکند و تنوع حفظ شود
+    capped: list[dict[str, Any]] = []
+    per_source: dict[str, int] = {}
+    for item in unique:
+        source_key = str(item.get("source", "") or "unknown")
+        used = per_source.get(source_key, 0)
+        if used >= EXTERNAL_MAX_PER_SOURCE:
+            continue
+        per_source[source_key] = used + 1
+        capped.append(item)
+    return capped
 
 
 async def run_external(runner: Runner) -> None:
@@ -1897,6 +1977,16 @@ class Runner:
             self.mark_ids([fp])
             return False
 
+        # منابعی مثل HN/Lobsters اصلاً عکس ندارند؛ عکس og:image صفحهٔ اصلی مطلب را برمی‌داریم
+        if not photos and MAX_PHOTOS_PER_POST:
+            og_image = fetch_og_image(str(item.get("url") or ""))
+            if og_image:
+                photos = download_photos([og_image])[:MAX_PHOTOS_PER_POST]
+        if REQUIRE_PHOTO and not photos:
+            # marked نمی‌شود تا اگر مشکل شبکه بوده در اجرای بعد دوباره امتحان شود
+            log(f"🚫 پست بدون عکس رد شد (عکسی در مطلب و og:image پیدا نشد): {seed}")
+            return False
+
         if not GEMINI_API_KEY:
             if not ALLOW_WITHOUT_AI:
                 log("⛔ GEMINI_API_KEY تنظیم نشده؛ بررسی هوشمند مطالب خارجی غیرممکن است.")
@@ -1923,8 +2013,9 @@ class Runner:
             return False
 
         score = _as_int(review.get("score"), 0)
-        if score < self.min_score:
-            log(f"⬇️ امتیاز {score} زیر حد نصاب ({self.min_score}) رد شد (خارجی): {seed}")
+        threshold = max(self.min_score, EXTERNAL_MIN_SCORE)
+        if score < threshold:
+            log(f"⬇️ امتیاز {score} زیر حد نصاب ({threshold}) رد شد (خارجی): {seed}")
             self.mark_ids([fp])
             return False
 
@@ -1939,7 +2030,13 @@ class Runner:
             return False
 
         source_url = str(item.get("url") or "").strip()
-        source_line = f"منبع: {source_url}" if source_url else f"منبع: {item.get('source', '')}"
+        source_name = str(item.get("source", "") or "").strip().lower()
+        if source_url:
+            # لینک خامِ بلند زشت است: برای HN/Lobsters فقط دامنه می‌آید؛ RSS لینک کامل
+            display = url_domain(source_url) if source_name in ("hacker news", "lobsters") else source_url
+            source_line = f"منبع: {display}"
+        else:
+            source_line = f"منبع: {item.get('source', '')}"
         final_text = f"{final_body}\n\n🔗 {source_line}"
         if CHANNEL_FOOTER:
             final_text = f"{final_text}{CHANNEL_FOOTER}".strip()
@@ -2094,6 +2191,15 @@ class Runner:
         min_chars = MIN_TEXT_CHARS_WITH_PHOTO if photos else MIN_TEXT_CHARS_NO_PHOTO
         if len(body) < min_chars:
             log(f"⏭️ متن خیلی کوتاه ({len(body)} کاراکتر، حداقل {min_chars}) رد شد: {root_id}")
+            self.mark_seen(thread)
+            return False
+
+        if REQUIRE_PHOTO and not photos:
+            if photo_urls:
+                # دانلود شکست خورده؛ بدون mark تا در اجرای بعد دوباره تلاش شود
+                log(f"🚫 پست بدون عکس رد شد (دانلود عکس ناموفق): {root_id}")
+                return False
+            log(f"🚫 پست بدون عکس رد شد (توییت عکسی نداشت): {root_id}")
             self.mark_seen(thread)
             return False
 
