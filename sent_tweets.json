@@ -1259,7 +1259,19 @@
     "ext:b096e3e12bf0877b35a05a1d",
     "h:7d6e5e715ba1ea89",
     "h:b5637cae00c68c56",
-    "ext:f3ea621175d9207bd3e9863c"
+    "ext:f3ea621175d9207bd3e9863c",
+    "ext:ac44d4a8cdf63653266ffcea",
+    "ext:46f5f31530e6e971f19b9c25",
+    "ext:cfb4bac59259666d80c84cc7",
+    "ext:b4ce83a74d22824ff3d70784",
+    "ext:cafa6d8f2d50206dcbfb9ccd",
+    "ext:2fee9e81f3a309baedf6758b",
+    "ext:2f8ddf2becc86e443d2cea02",
+    "ext:07ce6ae639c16088e271febc",
+    "ext:cb2bd08844f2dd5d6274b2a1",
+    "h:84f7f3441b52b0aa",
+    "h:02955c259480d255",
+    "ext:ea5160e9f8a80c33c84b8055"
   ],
   "posts": [
     {
@@ -1921,6 +1933,19 @@
       "query": "",
       "theme": "ردیابی و بازپس‌گیری دوچرخه سرقتی",
       "tweet": "hn:50788801",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186720979",
+      "ts": "2026-12-12T06:22:43+00:00",
+      "score": 78,
+      "credibility": 95,
+      "source": "hacker news",
+      "query": "",
+      "theme": "تاریخچه کامل هوش مصنوعی",
+      "tweet": "hn:50861666",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
