@@ -1272,7 +1272,10 @@
     "h:84f7f3441b52b0aa",
     "h:02955c259480d255",
     "ext:ea5160e9f8a80c33c84b8055",
-    "ext:70cf558faaeb0b53e979e7ef"
+    "ext:70cf558faaeb0b53e979e7ef",
+    "h:b84146d502689e82",
+    "h:309d0db1b3641d6c",
+    "ext:fe43c5b2b07259c493520f6d"
   ],
   "posts": [
     {
@@ -1950,8 +1953,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186731175",
+      "ts": "2026-12-12T07:11:41+00:00",
+      "score": 85,
+      "credibility": 95,
+      "source": "rss www.smithsonianmag.com",
+      "query": "",
+      "theme": "فک دردسرساز و قوانین دولتی",
+      "tweet": "rss:https://www.smithsonianmag.com/smart-news/neil-the-seal-has-caused-so-much-chaos-in-tasmania-that-the-australian-state-just-released-a-27-page-management-plan-180989995/",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 1,
+  "streak": 0,
   "last_alert_streak": 0
 }
