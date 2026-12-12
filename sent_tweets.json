@@ -1255,7 +1255,11 @@
     "ext:8394792e6b7c2e9e25747f9a",
     "2130407190578045193",
     "h:0008d806c17ef536",
-    "h:2f8b3576e4070d1d"
+    "h:2f8b3576e4070d1d",
+    "ext:b096e3e12bf0877b35a05a1d",
+    "h:7d6e5e715ba1ea89",
+    "h:b5637cae00c68c56",
+    "ext:f3ea621175d9207bd3e9863c"
   ],
   "posts": [
     {
@@ -1904,6 +1908,19 @@
       "query": "",
       "theme": "کشف قدیمی‌ترین پنیر جهان",
       "tweet": "2130407190578045193",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
+    },
+    {
+      "id": "186717909",
+      "ts": "2026-12-12T06:09:09+00:00",
+      "score": 85,
+      "credibility": 70,
+      "source": "hacker news",
+      "query": "",
+      "theme": "ردیابی و بازپس‌گیری دوچرخه سرقتی",
+      "tweet": "hn:50788801",
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
