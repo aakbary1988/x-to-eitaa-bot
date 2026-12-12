@@ -194,9 +194,14 @@ RSS_FEEDS = [
     ).split(",")
     if s.strip()
 ]
-ENABLE_REDDIT = env_bool("ENABLE_REDDIT", True)
+ENABLE_REDDIT = env_bool(
+    "ENABLE_REDDIT",
+    False,  # از دسامبر ۲۰۲۶ ردیت دسترسی JSON بدون OAuth را با 403 Blocked می‌بندد
+)
 ENABLE_HN = env_bool("ENABLE_HN", True)
 ENABLE_RSS = env_bool("ENABLE_RSS", True)
+ENABLE_LOBSTERS = env_bool("ENABLE_LOBSTERS", True)  # lobste.rs — رایگان و بدون کلید
+LOBSTERS_MIN_SCORE = max(0, env_int("LOBSTERS_MIN_SCORE", 10))  # حداقل امتیاز مطلب در Lobsters
 
 # شکارچی محتوا: مطالب جذاب به هر زبانی (فارسی و انگلیسی) که به فارسی ترجمه می‌شوند.
 # پنج موتور شکار: تازه‌ها، کم‌لایک‌ها، پربحث‌ها، موضوعی، پتانسیل وایرال.
@@ -353,18 +358,28 @@ def rotate_queries(queries: list[dict[str, Any]], hour: int | None = None) -> li
 # واژه‌های کوتاه با مرز واژه تطبیق داده می‌شوند تا «جنگ» با «جنگل» یا «بت» با
 # «ثبت» اشتباه گرفته نشود. واژه‌های بلندتر به صورت زیررشته بررسی می‌شوند.
 BLOCKED_KEYWORDS: list[str] = [
-    # سیاسی
-    "انقلاب", "برانداز", "دیکتاتور", "خامنه‌ای", "خمینی", "پهلوی", "رجوی",
-    "منافقین", "سپاه", "بسیج", "گشت ارشاد", "تظاهرات", "اعتراضات", "اعتصاب",
-    "زندانی سیاسی", "اعدام", "تحریم", "برجام", "انتخابات", "رئیس جمهور",
-    "رئیس‌جمهور", "اصلاح‌طلب", "اصولگرا", "آخوند", "جمهوری اسلامی",
-    "اپوزیسیون", "اینترنشنال", "بی‌بی‌سی", "منوتو", "اسرائیل", "نتانیاهو",
-    "ترامپ", "بایدن", "حماس", "حزب‌الله", "کودتا", "فتنه", "اغتشاش",
-    "فیلترینگ", "سیاست", "سیاسی", "جنگ", "دولت", "مجلس", "وزیر",
-    "قالیباف", "پزشکیان", "محسن رضایی", "وحیدی", "عبداللهی", "شعام",
-    "شورای رهبری", "مجلس خبرگان", "سپاه پاسداران", "نیروی انتظامی",
-    "زنان زندگی آزادی", "مهسا امینی", "حجاب اجباری", "گشت ارشاد",
+    # --- سیاسی: فقط محتوای «علیه» ایران/اسلام/سپاه و محتوای اپوزیسیون رد می‌شود ---
+    # محتوای «موافق» جمهوری اسلامی ایران / اسلام / شیعه / سپاه پاسداران از این
+    # فیلتر عبور می‌کند و سردبیر دربارهٔ آن تصمیم می‌گیرد (پرامپت: موارد رد، بند ۳).
+    "برانداز", "براندازی", "سرنگونی", "دیکتاتور", "پهلوی", "رجوی", "منافقین",
+    "گشت ارشاد", "تظاهرات", "اعتراضات", "اعتصاب", "اغتشاش", "کودتا", "فتنه",
+    "زندانی سیاسی", "اعدام", "اپوزیسیون", "اینترنشنال", "بی‌بی‌سی", "منوتو",
+    "اصلاح‌طلب", "فیلترینگ", "زنان زندگی آزادی", "مهسا امینی", "حجاب اجباری",
+    "استبداد دینی", "آخوند",
+    # توهین مستقیم به رهبری/نظام/سپاه (به‌جای مسدودکردن خودِ نام‌ها)
+    "مرگ بر خامنه‌ای", "مرگ بر خمینی", "مرگ بر جمهوری اسلامی", "مرگ بر سپاه",
+    "مرگ بر ایران", "نه به جمهوری اسلامی", "خامنه‌ای قاتل", "خمینی قاتل",
+    # --- سخت‌گیری بیشتر علیه محتوای ضد جمهوری اسلامی (دی ۱۴۰۴) ---
+    "زن زندگی آزادی", "زن زندگی ازادی", "زن، زندگی، آزادی",
+    "مهسا", "مهسا امینی", "ژینا", "حجاب اختیاری", "نه به حجاب",
+    "سرکوب", "سرکوبگر", "شکنجه", "کشتار", "زندان اوین", "اختلاس", "بی‌کفایت",
+    "قیام مردمی", "قیام ملی", "خیزش مردمی", "خیزش ملی",
+    "رژیم آخوندی", "رژیم ملایی", "نظام آخوندی", "نظام جنایتکار", "رژیم جنایتکار",
+    "فاشیست", "فاشیسم", "دیکتاتوری مذهبی",
+    "مرگ بر بسیج", "مرگ بر ولایت فقیه", "مرگ بر اسلام", "مرگ بر پیامبر",
+    "مرگ بر این نظام", "مرگ بر آخوند",
     # خبر / هواشناسی / ورزش / سینما (خارج از موضوع کانال)
+    "جنگ",
     "هواشناسی", "بارش", "موج مدیترانه", "نقشه بارش", "دمای هوا",
     "سیل", "زلزله", "خبر فوری", "آخرین اخبار", "بورس", "قیمت دلار", "تورم",
     "فوتبال", "لیگ برتر", "اکران", "تیزر", "پوستر فیلم",
@@ -377,16 +392,43 @@ BLOCKED_KEYWORDS: list[str] = [
     "حشری", "شرط‌بندی", "شرط بندی", "کازینو", "مشروب", "ودکا", "مواد مخدر",
     "دوست دختر", "دوست پسر", "رل زدن", "جاکش", "کیر", "کص", "کون",
     "تخمم", "خایه", "شهوت", "خودارضایی",
-    # انگلیسی
-    "regime", "iranprotests", "pahlavi", "irgc", "khamenei", "sanctions",
-    "politics", "political", "election", "president", "parliament", "protest",
-    "israel", "gaza", "netanyahu", "trump", "biden", "missile", "airstrike",
+    # توهین به اسلام / شیعه / ایران (مکمل بخش سیاسی بالا)
+    "اسلام‌ستیز", "مسلمان‌ستیز", "شیعه‌ستیز", "ضد اسلام", "ضد شیعه",
+    "توهین به اسلام", "توهین به مقدسات", "توهین به پیامبر", "توهین به قرآن",
+    "مرتد", "ارتداد", "کافر", "ریش‌سوزانی",
+    # کودک‌آزاری
+    "بچه‌آزاری", "کودک‌آزاری", "آزار کودک", "کودک‌آزار", "پدوفیل",
+    "ازدواج کودک", "کودک‌همسری", "سوءاستفاده از کودک",
+    # زن‌ستیزی / مردستیزی
+    "ضد زن", "ضد مرد", "زن‌ستیز", "مردستیز", "زنان‌ستیز", "مردان‌ستیز",
+    "جنسیت‌ستیز", "زنان کمتر", "مردان کمتر",
+    # انگلیسی: فقط محتوای «علیه» ایران/اسلام/سپاه و مخالفان؛ نام‌های خنثی
+    # (irgc, khamenei, israel, trump …) حذف شدند تا محتوای موافق از فیلتر عبور کند
+    "regime", "iranprotests", "pahlavi", "protest",
+    "missile", "airstrike",
+    # عبارت‌های انگلیسیِ ضددولتی (سخت‌گیری بیشتر)
+    "death to khamenei", "death to iran", "down with khamenei",
+    "regime change", "free iran", "woman life freedom", "woman, life, freedom",
+    "mahsa amini", "forced hijab", "mandatory hijab",
+    "torture", "execution", "political prisoner", "crackdown", "mullah",
     "nsfw", "porn", "nudes", "onlyfans", "hookup", "horny", "erotic",
     "lingerie", "fetish", "18+",
+    # انگلیسی: توهین مذهبی، کودک‌آزاری، زن‌ستیزی/مردستیزی، ترویج همجنس‌گرایی
+    "islamophobia", "anti-islam", "anti-muslim", "blasphemy", "apostate",
+    "pedophile", "pedo", "child abuse", "childporn", "trafficking",
+    "misogyny", "misandry", "sexist", "rape", "rapist",
+    "gay", "lesbian", "bisexual", "transgender",
+    # نسخهٔ جدا از هم (متن‌ها معمولاً با نیم‌فاصله نوشته می‌شوند)
+    "همجنس گرا", "زن ستیز", "مرد ستیز", "زنان ستیز", "مردان ستیز",
 ]
 
 # واژه‌های کوتاه/پرتکرار که فقط به صورت واژه مستقل باید رد شوند
-BOUNDARY_KEYWORDS = {"جنگ", "دولت", "مجلس", "وزیر", "sex"}
+# (مثلاً «rape» نباید داخل «drape/scrape» یا «pedo» داخل «pedometer» گیر کند)
+BOUNDARY_KEYWORDS = {"جنگ", "sex", "rape", "pedo", "gay"}
+
+# واژه‌های ممنوعی که اگر بلافاصله بعدشان عبارت خاصی بیاید، ممنوع نیستند؛
+# مثال: «مرگ» در شعارهای موافق مثل «مرگ بر آمریکا» / «مرگ بر اسرائیل»
+KEYWORD_EXEMPT_SUFFIX = {"مرگ": " بر"}
 
 _FA_WORD = r"A-Za-z0-9_\u0600-\u06FF\u200c"
 
@@ -396,13 +438,14 @@ def _keyword_pattern(keyword: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![{_FA_WORD}]){escaped}(?![{_FA_WORD}])")
 
 
-_BLOCKED_REGEXES: list[tuple[str, re.Pattern[str]]] = []
+_BLOCKED_REGEXES: list[tuple[str, re.Pattern[str], str]] = []
 for _kw in BLOCKED_KEYWORDS:
     normalized = _kw.replace("\u200c", " ").lower()
+    _exempt = KEYWORD_EXEMPT_SUFFIX.get(normalized, "")
     if normalized in BOUNDARY_KEYWORDS or len(normalized) <= 3:
-        _BLOCKED_REGEXES.append((_kw, _keyword_pattern(normalized)))
+        _BLOCKED_REGEXES.append((_kw, _keyword_pattern(normalized), _exempt))
     else:
-        _BLOCKED_REGEXES.append((_kw, re.compile(re.escape(normalized))))
+        _BLOCKED_REGEXES.append((_kw, re.compile(re.escape(normalized)), _exempt))
 
 
 def has_blocked_keyword(text: str) -> str | None:
@@ -410,9 +453,13 @@ def has_blocked_keyword(text: str) -> str | None:
     if not text:
         return None
     normalized = text.replace("\u200c", " ").lower()
-    for keyword, pattern in _BLOCKED_REGEXES:
-        if pattern.search(normalized):
-            return keyword
+    for keyword, pattern, exempt in _BLOCKED_REGEXES:
+        match = pattern.search(normalized)
+        if not match:
+            continue
+        if exempt and normalized.startswith(exempt, match.end()):
+            continue  # مثلاً «مرگ بر آمریکا» (شعار موافق) به‌جای «مرگ»
+        return keyword
     return None
 
 
@@ -619,7 +666,16 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
 1. خبر (سیاسی، ورزشی، سینمایی، حوادث، اقتصادی/دلار/بورس)، هواشناسی و پیش‌بینی بارش/دما،
    معرفی فیلم/سریال/بازی، تبلیغ محصول یا پیج، اطلاع‌رسانی عمومی، آموزش درسیِ کسالت‌بار.
 2. محتوای جنسی، تحریک‌آمیز، +۱۸، شوخی جنسی، برهنگی، الکل، مواد مخدر.
-3. محتوای سیاسی به هر شکل (مستقیم، کنایه، طنز سیاسی)، اعتراض، جنگ، تحریم، انتخابات.
+3. **محتوای سیاسی — جهت دارد (سخت‌گیرانه):**
+   - اگر **علیه** جمهوری اسلامی ایران، اسلام، شیعه یا سپاه پاسداران باشد → **رد کن**.
+     این شامل همهٔ شکل‌هاست: توهین، تحقیر، تخریب، کنایه، طنز، میم، استعاره،
+     اشارهٔ تلویحی، شکایت از نظام/رهبری/سپاه، حمایت از اپوزیسیون/معترضین/براندازی/شاه،
+     و هر متنی که بار کلی‌اش منفی نسبت به این‌ها باشد.
+   - اگر **موافق** جمهوری اسلامی ایران، اسلام، شیعه یا سپاه پاسداران باشد →
+     **مجاز است** و اگر واقعاً جذاب باشد امتیاز بالا بگیرد.
+   - **اگر ذره‌ای شک داشتی که متن علیه این‌هاست، رد کن** (قاعدهٔ ۱٪، نه ۱۰٪).
+   - جنگ، خبر فوری، گزارش رویداد سیاسی، بیانیه و آمار انتخاباتی همچنان رد است
+     (بند ۱ — خبر). فقط موضع/طرحبخشی موافق آزاد است، نه خبر خالی.
 4. فحش، توهین مذهبی/قومی، خشونت، خودکشی، دعوای شخصی، غیبت و آبروریزی از یک شخص واقعی،
    بیماری جدی/بستری شدن، مرگ، سوگ و هر محتوای بسیار تلخ و غم‌انگیز.
 5. **مطالب بی‌ارزش و خالی**: جملهٔ ناتمام و بدون زمینه، متنی که فقط یک خط است و هیچ
@@ -627,7 +683,17 @@ REVIEW_PROMPT = """تو «شکارچی محتوا» و سردبیر یک کان�
    غر زدن بدون نکته، تعریف و افتخار شخصی از خود («امروز با فلانی جلسه داشتم»)،
    پست تشکر از فالوور، پاسخ به کامنت.
 6. اسپم و تبلیغ (لایک/فالو، ارز دیجیتال، شرط‌بندی، لینک مشکوک).
-7. اگر برای موارد سیاسی/جنسی/خبری/تبلیغاتی/خشونت حتی ۱۰٪ شک داشتی، رد کن.
+7. **هر محتوایی که خلاف جمهوری اسلامی ایران، اسلام یا شیعه باشد**: توهین، تحقیر،
+   تخریب، کنایه یا هر شکلی از ضدیت با این‌ها؛ همچنین توهین به مقدسات و پیامبر اسلام.
+8. **کودک‌آزاری و سوءاستفاده از کودکان** به هر شکل، و هر محتوایی که کودک را هدف جنسی قرار دهد.
+9. **زن‌ستیزی، مردستیزی یا تحقیر جنسیتی** و **ترویج همجنس‌گرایی** یا هر محتوای جنسی غیرعادی.
+10. **مطالب بی‌ارزش و خالی**: جملهٔ ناتمام و بدون زمینه، متنی که فقط یک خط است و هیچ
+   چیزی برای گفتن ندارد، گلایهٔ تلخ و درمانده‌کننده («ندارم، نیست، خسته‌ام»),
+   غر زدن بدون نکته، تعریف و افتخار شخصی از خود («امروز با فلانی جلسه داشتم»),
+   پست تشکر از فالوور، پاسخ به کامنت.
+11. اسپم و تبلیغ (لایک/فالو، ارز دیجیتال، شرط‌بندی، لینک مشکوک).
+12. اگر برای موارد جنسی/خبری/تبلیغاتی/خشونت/توهین مذهبی/کودک‌آزاری/تبعیض جنسیتی یا
+    سیاسیِ **علیه** ایران/اسلام/شیعه/سپاه حتی **۱٪** شک داشتی، رد کن.
 
 ## امتیاز از ۰ تا ۱۰۰ (score)
 به هر مطلب **دو امتیاز جداگانه** بده:
@@ -1343,6 +1409,50 @@ def fetch_hn() -> list[dict[str, Any]]:
     return items
 
 
+def fetch_lobsters() -> list[dict[str, Any]]:
+    """مطالب داغ Lobsters (lobste.rs) — جایگزین رایگان ردیت؛ بدون کلید API."""
+    if not ENABLE_LOBSTERS:
+        return []
+    response = http_get("https://lobste.rs/hottest.json")
+    if response is None:
+        return []
+    try:
+        stories = json.loads(response.text)
+    except ValueError:
+        return []
+    if not isinstance(stories, list):
+        return []
+    items: list[dict[str, Any]] = []
+    for story in stories:
+        if not isinstance(story, dict):
+            continue
+        if story.get("flags"):  # مطالب گزارش‌شده/کم‌کیفیت رد می‌شوند
+            continue
+        score = _as_int(story.get("score"), 0)
+        if score < LOBSTERS_MIN_SCORE:
+            continue
+        title = _strip_html(str(story.get("title") or ""))
+        if not title:
+            continue
+        link = str(story.get("url") or "").strip()
+        # پست‌های متنی (مثل Ask Lobsters) لینک بیرونی ندارند؛ لینک گفتگو می‌نشیند
+        source_url = link or str(story.get("comments_url") or "")
+        image = link if re.search(r"\.(jpg|jpeg|png|webp)(\?|$)", link, re.I) else ""
+        items.append(
+            _external_item(
+                source="lobsters",
+                external_id=f"lob:{story.get('short_id', '')}",
+                title=title,
+                text=_strip_html(str(story.get("description_plain") or story.get("description") or "")),
+                url=source_url,
+                image=image,
+                likes=score,
+            )
+        )
+    log(f"   ↳ lobsters: {len(items)} مطلب خام")
+    return items
+
+
 def _strip_html(value: str) -> str:
     text = html_lib.unescape(value or "")
     text = re.sub(r"<[^>]+>", " ", text)
@@ -1414,6 +1524,8 @@ def collect_external_items() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     if ENABLE_REDDIT:
         items += fetch_reddit()
+    if ENABLE_LOBSTERS:
+        items += fetch_lobsters()
     if ENABLE_HN:
         items += fetch_hn()
     if ENABLE_RSS:
@@ -1439,7 +1551,7 @@ async def run_external(runner: Runner) -> None:
     """منابع خارجی را بررسی می‌کند؛ سهمیهٔ Gemini برای آن محدود است."""
     if runner.should_stop(external=True):
         return
-    log("🌐 جمع‌آوری از منابع خارجی (Reddit / Hacker News / RSS)…")
+    log("🌐 جمع‌آوری از منابع خارجی (Lobsters / Hacker News / RSS)…")
     items = collect_external_items()
     if not items:
         log("ℹ️ این بار مطلب خارجی به دست نرسید.")
@@ -1939,6 +2051,14 @@ class Runner:
         final_body = review["text"]
         if not final_body and ALLOW_WITHOUT_AI:
             final_body = body
+        # لایهٔ ۱ روی متن نهاییِ ترجمه/بازنویسی‌شده: ممکن است سردبیر کلمهٔ ممنوعی
+        # را وارد متن فارسی کرده باشد (مثلاً از روی متن انگلیسی که فیلتر نشده)
+        blocked_final = has_blocked_keyword(final_body)
+        if blocked_final:
+            log(f"🚫 رد نهایی (کلمهٔ ممنوعه «{blocked_final}» در متن ترجمه‌شده): {root_id}")
+            self.mark_seen(thread)
+            self.mark_text(body)
+            return False
         if self.is_duplicate(root_id, final_body):
             log(f"♻️ متن نهایی تکراری رد شد: {root_id}")
             self.mark_seen(thread)
@@ -2274,10 +2394,56 @@ def selftest() -> int:
     check("رد «جنگل» به خاطر «جنگ»", has_blocked_keyword("به جنگل رفتیم") is None)
     check("رد «ثبت» به خاطر «بت»", has_blocked_keyword("ثبت نام کنید") is None)
     check("تشخیص «جنگ»", has_blocked_keyword("جنگ شروع شد") == "جنگ")
-    check("تشخیص «تحریم»", has_blocked_keyword("تحریم‌های جدید") == "تحریم")
+
+    # --- جهت فیلتر سیاسی: «موافق» عبور کند، «علیه» رد شود ---
+    check("موافق سپاه عبور می‌کند", has_blocked_keyword("حمایت از سپاه پاسداران وظیفه ماست") is None)
+    check("موافق جمهوری اسلامی عبور می‌کند", has_blocked_keyword("جمهوری اسلامی ایران سربلند است") is None)
+    check("نام رهبری عبور می‌کند", has_blocked_keyword("سخنرانی خامنه‌ای دربارهٔ مقاومت") is None)
+    check("حماس عبور می‌کند", has_blocked_keyword("حماس ایستادگی کرد") is None)
+    check("موافقت با انقلاب عبور می‌کند", has_blocked_keyword("انقلاب اسلامی دستاوردهای زیادی دارد") is None)
+    check("رد مرگ بر خامنه‌ای", has_blocked_keyword("مرگ بر خامنه‌ای") == "مرگ بر خامنه‌ای")
+    check("رد سرنگونی", has_blocked_keyword("سرنگونی نظام اسلامی") == "سرنگونی")
+    check("رد پهلوی", has_blocked_keyword("زنده باد پهلوی") == "پهلوی")
+    check("رد اپوزیسیون", has_blocked_keyword("سخنرانی اپوزیسیون در لندن") == "اپوزیسیون")
+    # --- سخت‌گیری بیشتر علیه محتوای ضد جمهوری اسلامی ---
+    check("رد شعار زن زندگی آزادی", has_blocked_keyword("زن زندگی آزادی فریاد ماست") is not None)
+    check("رد شعار با ویرگول", has_blocked_keyword("زن، زندگی، آزادی") is not None)
+    check("رد مهسا امینی", has_blocked_keyword("یاد مهسا امینی گرامی") is not None)
+    check("رد ژینا", has_blocked_keyword("ژینا را فراموش نمی‌کنیم") is not None)
+    check("رد سرکوب", has_blocked_keyword("سرکوب معترضین ادامه دارد") is not None)
+    check("رد شکنجه", has_blocked_keyword("گزارش شکنجه زندانیان") is not None)
+    check("رد نظام جنایتکار", has_blocked_keyword("نظام جنایتکار را سرنگون کنیم") is not None)
+    check("رد فاشیست", has_blocked_keyword("رفتار فاشیستی دارد") is not None)
+    check("رد مرگ بر ولایت فقیه", has_blocked_keyword("مرگ بر ولایت فقیه") is not None)
+    check("رد death to khamenei", has_blocked_keyword("death to khamenei now") is not None)
+    check("رد regime change", has_blocked_keyword("we demand regime change") is not None)
+    check("رد woman life freedom", has_blocked_keyword("woman life freedom slogan") is not None)
+    check("رد political prisoner", has_blocked_keyword("he is a political prisoner") is not None)
+    # محتوای موافق همچنان باید عبور کند
+    check("مرگ بر آمریکا عبور می‌کند", has_blocked_keyword("مرگ بر آمریکا گفتند") is None)
+    check("مرگ بر اسرائیل عبور می‌کند", has_blocked_keyword("مرگ بر اسرائیل شعار دادند") is None)
+    check("رژیم صهیونیستی عبور می‌کند", has_blocked_keyword("رژیم صهیونیستی محکوم است") is None)
+    check("حماس و حزب‌الله عبور می‌کنند", has_blocked_keyword("حماس و حزب‌الله مقاومت کردند") is None)
     check("تشخیص محتوای جنسی", has_blocked_keyword("محتوای porn") is not None)
     check("متن سالم عبور می‌کند", has_blocked_keyword("امروز هوا آفتابی است") is None)
     check("تشخیص بیماری جدی", has_blocked_keyword("مادرم در بیمارستان بستری شد") is not None)
+
+    # --- فیلترهای جدید: توهین مذهبی / کودک‌آزاری / تبعیض جنسیتی ---
+    check("رد توهین به اسلام", has_blocked_keyword("توهین به اسلام در این متن") is not None)
+    check("رد توهین به مقدسات", has_blocked_keyword("توهین به مقدسات مسلمانان") is not None)
+    check("رد کلمهٔ کافر", has_blocked_keyword("این کافر حرف زد") is not None)
+    check("رد اسلام‌ستیزی با نیم‌فاصله", has_blocked_keyword("متن اسلام‌ستیزی دارد") is not None)
+    check("رد کودک‌آزاری با نیم‌فاصله", has_blocked_keyword("دربارهٔ کودک‌آزاری نوشته") is not None)
+    check("رد کودک‌آزاری با فاصله", has_blocked_keyword("متن کودک آزاری دارد") is not None)
+    check("رد پدوفیل انگلیسی", has_blocked_keyword("he is a pedophile") is not None)
+    check("رد زن‌ستیزی با نیم‌فاصله", has_blocked_keyword("این متن زن‌ستیزی دارد") is not None)
+    check("رد مردستیزی", has_blocked_keyword("این متن مردستیزی دارد") is not None)
+    check("رد misogyny", has_blocked_keyword("classic misogyny here") is not None)
+    check("رد همجنس‌گرا با نیم‌فاصله", has_blocked_keyword("متن همجنس‌گرا دارد") is not None)
+    check("رد lesbian", has_blocked_keyword("lesbian parade") is not None)
+    # واژه‌های مرزی نباید داخل واژه‌های بی‌خطر گیر کنند
+    check("«drape» رد نمی‌شود", has_blocked_keyword("the drape of the curtain") is None)
+    check("«pedometer» رد نمی‌شود", has_blocked_keyword("my pedometer counts steps") is None)
     check("هش متن یکسان", text_fingerprint("سلام   دنیا!") == text_fingerprint("سلام دنیا"))
     check("نرمال‌سازی ی/ک عربی", text_fingerprint("كتاب") == text_fingerprint("کتاب"))
     check("هش متن متفاوت", text_fingerprint("سلام دنیا") != text_fingerprint("خداحافظ دنیا"))

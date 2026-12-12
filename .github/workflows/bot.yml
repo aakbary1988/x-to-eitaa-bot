@@ -108,6 +108,8 @@ jobs:
           ENABLE_REDDIT: ${{ vars.ENABLE_REDDIT }}
           ENABLE_HN: ${{ vars.ENABLE_HN }}
           ENABLE_RSS: ${{ vars.ENABLE_RSS }}
+          ENABLE_LOBSTERS: ${{ vars.ENABLE_LOBSTERS }}
+          LOBSTERS_MIN_SCORE: ${{ vars.LOBSTERS_MIN_SCORE }}
           REDDIT_SUBS: ${{ vars.REDDIT_SUBS }}
           RSS_FEEDS: ${{ vars.RSS_FEEDS }}
         run: python main.py
