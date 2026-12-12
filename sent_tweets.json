@@ -1252,7 +1252,10 @@
     "ext:88046163f13f978ea4ef0411",
     "ext:bf9ce7abaf4d1bc56a591b4d",
     "ext:2bf440c68f9e5360a1fd3d7a",
-    "ext:8394792e6b7c2e9e25747f9a"
+    "ext:8394792e6b7c2e9e25747f9a",
+    "2130407190578045193",
+    "h:0008d806c17ef536",
+    "h:2f8b3576e4070d1d"
   ],
   "posts": [
     {
@@ -1891,8 +1894,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186710728",
+      "ts": "2026-12-12T05:22:39+00:00",
+      "score": 85,
+      "credibility": 90,
+      "source": "@IFLScience",
+      "query": "",
+      "theme": "کشف قدیمی‌ترین پنیر جهان",
+      "tweet": "2130407190578045193",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 6,
+  "streak": 0,
   "last_alert_streak": 0
 }
