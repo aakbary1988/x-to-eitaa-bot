@@ -1275,7 +1275,10 @@
     "ext:70cf558faaeb0b53e979e7ef",
     "h:b84146d502689e82",
     "h:309d0db1b3641d6c",
-    "ext:fe43c5b2b07259c493520f6d"
+    "ext:fe43c5b2b07259c493520f6d",
+    "h:99f101e4f780ff48",
+    "h:75ac329402efaab2",
+    "ext:401deb92559fc3076a5e2692"
   ],
   "posts": [
     {
@@ -1966,8 +1969,21 @@
       "views": 0,
       "views_prev": 0,
       "views_checked": ""
+    },
+    {
+      "id": "186810042",
+      "ts": "2026-12-12T14:31:06+00:00",
+      "score": 82,
+      "credibility": 85,
+      "source": "hacker news",
+      "query": "",
+      "theme": "دستکاری نتایج سرچ توسط هوش مصنوعی",
+      "tweet": "hn:50863065",
+      "views": 0,
+      "views_prev": 0,
+      "views_checked": ""
     }
   ],
-  "streak": 8,
+  "streak": 0,
   "last_alert_streak": 0
 }
